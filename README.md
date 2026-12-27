@@ -50,6 +50,18 @@ blender --background --python-exit-code 1 --python 3d/build_arachnid.py
 | Liquid silk bay (22 mL) | ~30–60 s (7–14 shots) | Acetone sheath cures in ~0.08–0.3 s |
 | 350 mAh 2S LiPo | ~15+ min (180+ shots) | Short solenoid pulses |
 
+## Phase 0.5 — Pre-Hardware Dry-Fire Bench
+
+Test the electronics, trigger firmware, and ergonomic 3D fit-check shell **before** machining metal or using any pressurized gas:
+
+- **`phase05.html`** — Interactive dry-fire bench (exact port of `trigger_fsm.h`, live 3-channel oscilloscope, 115200-baud serial log, SVG wiring diagram, and interactive India ₹ INR BOM / 10-point Go/No-Go checklist).
+- **`firmware/trigger_fsm.h`** & **`firmware/arachnid_trigger.ino`** — Seeed XIAO ESP32-C3 double-tap Hall-effect trigger FSM (`40 ms` debounce, `80–450 ms` window, `60 ms` hard watchdog cap, `1500 ms` cooldown, `<6.8 V` low-battery lockout).
+- **`firmware/test_trigger_fsm.cpp`** — Host C++11 unit tests (`g++ -std=c++11 -Wall -Wextra -Werror firmware/test_trigger_fsm.cpp -o /tmp/test_fsm && /tmp/test_fsm` — **9/9 passing**).
+- **`docs/wiring_schematic.svg`** — Pin-by-pin wiring diagram (`XIAO ESP32-C3`, `A3144`, `IRLZ44N`, `1N5819`, `2S LiPo`).
+- **`docs/phase_0_5_sourcing_india.md`** — Approx. ₹2,155–₹2,885 INR India starter BOM, FDM print spec, and 10-point Go/No-Go checklist.
+
+![ARACHNID-1 Phase 0.5 Wiring Schematic](docs/wiring_schematic.svg)
+
 ## Safety Note
 
 This project is a **virtual engineering and educational simulation**. Pressurized CO₂ (~57 bar / 830 psi) and HPA (207 bar) systems can rupture dangerously if housed in thin plastics, organic solvents/adhesives require fume extraction and PPE, and no wrist-mounted prototype should ever be used for unsecured suspension or swinging from heights.
