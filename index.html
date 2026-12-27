@@ -1,0 +1,2627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARACHNID-1 — Real-World Web Shooter Lab</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0d1117;
+      --content: #161b22;
+      --card: #11161d;
+      --sidebar: #0d1117;
+      --border: #2a323e;
+      --card-border: #2a323e;
+      --foreground: #e6edf3;
+      --muted-foreground: #8b949e;
+      --placeholder: #6e7681;
+      --code-foreground: #d2e0ee;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #21262d;
+      --secondary-foreground: #e6edf3;
+      --accent: #2563eb;
+      --link: #58a6ff;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-1: #3b82f6;
+      --chart-2: #06b6d4;
+      --chart-3: #f59e0b;
+      --chart-4: #10b981;
+      --chart-5: #f97316;
+      --chart-6: #ec4899;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f6f8fa;
+        --content: #ffffff;
+        --card: #ffffff;
+        --sidebar: #f0f3f6;
+        --border: #d0d7de;
+        --card-border: #d0d7de;
+        --foreground: #1f2328;
+        --muted-foreground: #59636e;
+        --placeholder: #818b98;
+        --code-foreground: #24292f;
+        --primary: #2563eb;
+        --primary-foreground: #ffffff;
+        --secondary: #eaeef2;
+        --secondary-foreground: #1f2328;
+        --accent: #1d4ed8;
+        --link: #0969da;
+        --success: #16a34a;
+        --warning: #d97706;
+        --error: #dc2626;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; }
+    input[type="range"] {
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .tab-btn {
+      position: relative;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: -1px;
+      height: 2px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+    .pulse-ring {
+      animation: pulseRing 1.8s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { opacity: 0.7; transform: scale(0.96); }
+      70% { opacity: 0; transform: scale(1.06); }
+      100% { opacity: 0; transform: scale(1.06); }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    canvas { display: block; width: 100%; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- Header & Readiness Strip -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="shrink-0 w-10 h-10 rounded-lg border border-[var(--border)] bg-[var(--content)] flex items-center justify-center" aria-hidden="true">
+            <svg viewBox="0 0 32 32" class="w-6 h-6" fill="none" stroke="var(--error)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="16" cy="16" r="12" opacity="0.35" stroke="var(--foreground)" />
+              <path d="M16 4v24M4 16h24M7.5 7.5l17 17M24.5 7.5l-17 17" opacity="0.5" stroke="var(--muted-foreground)" />
+              <polygon points="16,9 22,12.5 22,19.5 16,23 10,19.5 10,12.5" />
+              <circle cx="16" cy="16" r="2.5" fill="var(--error)" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-semibold tracking-tight leading-tight">ARACHNID-1</h1>
+              <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] font-medium">Earth-Materials Lab</span>
+              <span id="statusBadge" class="text-xs px-2.5 py-0.5 rounded-full font-semibold tracking-wide uppercase">EVALUATING</span>
+            </div>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">
+              Real-world web shooter blueprint, polymer chemistry &amp; physics simulator — every part &amp; number grounded on Earth.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-xs text-[var(--muted-foreground)] flex items-center gap-1.5">
+            <span>Preset</span>
+            <select id="presetSelect" class="text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 cursor-pointer">
+              <option value="maker_dyneema">Maker Spool Mk.II (Human-Load Tether)</option>
+              <option value="tufts_2024">Tufts Silklab 2024 (Real Liquid Web)</option>
+              <option value="hybrid_apex">Hybrid Apex (Zylon + Coaxial Epoxy)</option>
+              <option value="garage_diy">DIY Garage Alpha (Low-Budget Nylon)</option>
+              <option value="comic_bench">Comic Target Benchmark (Dragline Ideal)</option>
+            </select>
+          </label>
+          <button id="currencyToggle" type="button" class="text-xs font-mono font-medium bg-[var(--content)] hover:bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 cursor-pointer" title="Toggle approximate USD / INR currency">
+            USD / ₹
+          </button>
+          <button id="audioToggle" type="button" class="text-xs font-medium bg-[var(--content)] hover:bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 cursor-pointer">
+            SFX: On
+          </button>
+        </div>
+      </div>
+
+      <!-- Top KPI Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-3 border-t border-[var(--border)]">
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Break Load</div>
+          <div id="kpiBreakLoad" class="text-sm sm:text-base font-mono font-semibold tabular-nums mt-0.5">—</div>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Swing Peak Load</div>
+          <div id="kpiSwingLoad" class="text-sm sm:text-base font-mono font-semibold tabular-nums mt-0.5">—</div>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Exit Velocity</div>
+          <div id="kpiVelocity" class="text-sm sm:text-base font-mono font-semibold tabular-nums mt-0.5">—</div>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Wrist Mass</div>
+          <div id="kpiMass" class="text-sm sm:text-base font-mono font-semibold tabular-nums mt-0.5">—</div>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Shots / Cartridge</div>
+          <div id="kpiShots" class="text-sm sm:text-base font-mono font-semibold tabular-nums mt-0.5">—</div>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Est. Build Cost</div>
+          <div id="kpiCost" class="text-sm sm:text-base font-mono font-semibold tabular-nums mt-0.5">—</div>
+        </div>
+      </div>
+
+      <!-- Warning / Diagnostics Chips -->
+      <div id="diagChips" class="flex flex-wrap gap-1.5 min-h-[24px]"></div>
+    </header>
+
+    <!-- Primary Tab Navigation -->
+    <nav class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto no-scrollbar whitespace-nowrap" role="tablist" aria-label="Lab modules">
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium rounded-t-lg cursor-pointer" role="tab" aria-selected="true" data-tab="blueprint">1. Blueprint &amp; Build</button>
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium rounded-t-lg cursor-pointer" role="tab" aria-selected="false" data-tab="simulator">2. Live Fire &amp; Swing Sim</button>
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium rounded-t-lg cursor-pointer" role="tab" aria-selected="false" data-tab="materials">3. Materials &amp; Chemistry</button>
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium rounded-t-lg cursor-pointer" role="tab" aria-selected="false" data-tab="bom">4. Build Plan &amp; BOM</button>
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium rounded-t-lg cursor-pointer" role="tab" aria-selected="false" data-tab="bio">5. Bio-Organic (Bite &amp; Gene)</button>
+    </nav>
+
+    <!-- ==================== TAB 1: BLUEPRINT & BUILD ==================== -->
+    <section id="tab-blueprint" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- Left: Interactive CAD Cross-Section & Exploded View -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">Wrist-Mounted Assembly Schematic</h2>
+              <p id="archSubtitle" class="text-xs text-[var(--muted-foreground)]">Dynamic cross-section updated live from your selected hardware</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="viewCutaway" type="button" class="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] font-medium cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">Cutaway</button>
+              <button id="viewExploded" type="button" class="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] font-medium cursor-pointer bg-[var(--content)] text-[var(--foreground)]">Exploded</button>
+              <button id="quickThwipBtn" type="button" class="text-xs px-3 py-1 rounded-md font-semibold cursor-pointer bg-[var(--error)] text-white hover:opacity-90">Test Fire</button>
+            </div>
+          </div>
+
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg overflow-hidden">
+            <svg id="blueprintSvg" viewBox="0 0 760 340" class="w-full h-auto block" role="img" aria-label="Dynamic cross-section engineering diagram of the web shooter"></svg>
+          </div>
+
+          <!-- Architecture comparison bars -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2.5 space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Hoop Stress SF</span>
+                <span id="bpHoopVal" class="font-mono font-semibold tabular-nums">—</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+                <div id="bpHoopBar" class="h-full rounded-full transition-all duration-300" style="width: 50%; background: var(--success);"></div>
+              </div>
+              <div id="bpHoopNote" class="text-[var(--muted-foreground)]">Burst check vs chassis yield</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2.5 space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Line Tensile Margin</span>
+                <span id="bpLineVal" class="font-mono font-semibold tabular-nums">—</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+                <div id="bpLineBar" class="h-full rounded-full transition-all duration-300" style="width: 50%; background: var(--success);"></div>
+              </div>
+              <div id="bpLineNote" class="text-[var(--muted-foreground)]">Break load ÷ static/swing tension</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2.5 space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Palm Adhesion / Hold</span>
+                <span id="bpAnchorVal" class="font-mono font-semibold tabular-nums">—</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+                <div id="bpAnchorBar" class="h-full rounded-full transition-all duration-300" style="width: 50%; background: var(--warning);"></div>
+              </div>
+              <div id="bpAnchorNote" class="text-[var(--muted-foreground)]">Anchor pullout on target surface</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Physics & Tuning Sliders -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Operating Parameters &amp; Load Envelope</h2>
+            <span class="text-xs text-[var(--muted-foreground)] font-mono">Live Recalculation</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-xs">
+            <label class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Fiber / Nozzle Diameter</span>
+                <span id="valDiameter" class="font-mono font-semibold tabular-nums">1.2 mm</span>
+              </div>
+              <input id="slDiameter" type="range" min="0.2" max="4.0" step="0.1" value="1.2" class="w-full" />
+            </label>
+
+            <label class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Operating Pressure (ΔP)</span>
+                <span id="valPressure" class="font-mono font-semibold tabular-nums">45 bar (653 psi)</span>
+              </div>
+              <input id="slPressure" type="range" min="4" max="80" step="1" value="45" class="w-full" />
+            </label>
+
+            <label class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Target Shot Length (L₀)</span>
+                <span id="valLength" class="font-mono font-semibold tabular-nums">10.0 m</span>
+              </div>
+              <input id="slLength" type="range" min="0.5" max="25" step="0.5" value="10" class="w-full" />
+            </label>
+
+            <label class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Payload / Rider Mass</span>
+                <span id="valRiderMass" class="font-mono font-semibold tabular-nums">70 kg</span>
+              </div>
+              <input id="slRiderMass" type="range" min="0.05" max="120" step="0.05" value="70" class="w-full" />
+            </label>
+
+            <label class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Wall Thickness (t)</span>
+                <span id="valWall" class="font-mono font-semibold tabular-nums">2.0 mm</span>
+              </div>
+              <input id="slWall" type="range" min="0.8" max="5.0" step="0.2" value="2.0" class="w-full" />
+            </label>
+
+            <label class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Target Surface</span>
+                <span id="valSurfaceNote" class="font-mono font-semibold">Concrete</span>
+              </div>
+              <select id="surfaceSelect" class="w-full text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 cursor-pointer">
+                <option value="concrete">Raw Concrete (Anchor/Epoxy High)</option>
+                <option value="steel">Painted Steel Beam (Magnet/Clamp Ideal)</option>
+                <option value="brick">Weathered Brick &amp; Mortar</option>
+                <option value="glass">Glass Curtain Wall (Low Mechanical Hold!)</option>
+                <option value="wood">Dry Structural Timber</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-3 text-xs space-y-1">
+            <div class="font-semibold flex items-center justify-between">
+              <span>Key Real-World Reality Check</span>
+              <span id="realismScore" class="font-mono text-[var(--primary)]">TRL —</span>
+            </div>
+            <p id="realityInsight" class="text-[var(--muted-foreground)] leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Subsystem Component Pickers -->
+      <div class="lg:col-span-5 space-y-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Subsystem Hardware Selector</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">All real Earth components</span>
+          </div>
+
+          <div id="subsystemPickers" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LIVE FIRE & SWING SIM ==================== -->
+    <section id="tab-simulator" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-sim-mode="shot" class="sim-mode-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">A. Horizontal Shot &amp; Grab</button>
+            <button data-sim-mode="swing" class="sim-mode-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium cursor-pointer bg-[var(--content)] text-[var(--foreground)]">B. Pendulum Swing</button>
+            <button data-sim-mode="drop" class="sim-mode-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium cursor-pointer bg-[var(--content)] text-[var(--foreground)]">C. Free-Fall Arrest</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label id="dropHeightControl" class="hidden text-xs text-[var(--muted-foreground)] items-center gap-2">
+              <span>Drop:</span>
+              <input id="slDropHeight" type="range" min="2" max="25" step="1" value="10" class="w-24" />
+              <span id="valDropHeight" class="font-mono text-[var(--foreground)] tabular-nums w-9">10 m</span>
+            </label>
+            <label id="shotAngleControl" class="flex text-xs text-[var(--muted-foreground)] items-center gap-2">
+              <span>Angle:</span>
+              <input id="slAngle" type="range" min="5" max="60" step="1" value="22" class="w-24" />
+              <span id="valAngle" class="font-mono text-[var(--foreground)] tabular-nums w-9">22°</span>
+            </label>
+            <button id="simFireBtn" type="button" class="text-xs px-4 py-1.5 rounded-lg font-semibold cursor-pointer bg-[var(--error)] text-white hover:opacity-90">
+              THWIP! Fire (Space)
+            </button>
+            <button id="simResetBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] cursor-pointer hover:bg-[var(--secondary)]">
+              Reset
+            </button>
+            <button id="simRefillBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] cursor-pointer hover:bg-[var(--secondary)]">
+              Reload Cartridge
+            </button>
+          </div>
+        </div>
+
+        <!-- Physics Viewport -->
+        <div class="relative bg-[var(--content)] border border-[var(--border)] rounded-lg overflow-hidden">
+          <canvas id="simCanvas" height="390"></canvas>
+          <div id="simOverlayBadge" class="hidden absolute top-3 right-3 px-3 py-1.5 rounded-lg text-xs font-mono font-bold border"></div>
+        </div>
+
+        <!-- Real-Time Telemetry Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">Live Speed</div>
+            <div id="telSpeed" class="font-mono font-semibold text-sm tabular-nums mt-0.5">0.0 m/s</div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">Line Tension</div>
+            <div id="telTension" class="font-mono font-semibold text-sm tabular-nums mt-0.5">0 N</div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">Fiber Stress / Limit</div>
+            <div id="telStress" class="font-mono font-semibold text-sm tabular-nums mt-0.5">0%</div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">Peak G-Force</div>
+            <div id="telGForce" class="font-mono font-semibold text-sm tabular-nums mt-0.5">1.0 G</div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">Adhesive Pad Needed</div>
+            <div id="telPadArea" class="font-mono font-semibold text-sm tabular-nums mt-0.5">—</div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">Cartridge Reserve</div>
+            <div id="telCartridge" class="font-mono font-semibold text-sm tabular-nums mt-0.5">100%</div>
+          </div>
+        </div>
+
+        <div id="simLogBox" class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs text-[var(--muted-foreground)] font-mono">
+          Ready. Press <strong class="text-[var(--foreground)]">THWIP! Fire</strong> (or hit Spacebar / double-tap simulated palm trigger) to test your configured shooter.
+        </div>
+
+        <!-- Miniature Wrist Double-Tap Trigger Test -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+          <div class="flex items-center gap-2 text-[var(--muted-foreground)]">
+            <button id="palmTapBtn" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] font-medium hover:bg-[var(--secondary)] cursor-pointer select-none">
+              Simulate Palm Switch (Double-Tap!)
+            </button>
+            <span id="palmTapStatus" class="font-mono">Safety Engaged (0/2 taps)</span>
+          </div>
+          <div id="recoilNote" class="text-[var(--muted-foreground)] font-mono">Nozzle Recoil: —</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MATERIALS & CHEMISTRY ==================== -->
+    <section id="tab-materials" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- Left: Ashby Chart & Stress-Strain Curve -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">Tensile Strength vs. Elongation at Break</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Click any Earth material dot to equip it immediately on your shooter</p>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)] font-mono">Ashby-style Log Plot</span>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg overflow-hidden p-1">
+            <svg id="ashbySvg" viewBox="0 0 640 310" class="w-full h-auto block"></svg>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">Stress–Strain Curve (Shock Absorption Comparison)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Area under curve = Toughness (MJ/m³). High stiffness snaps hard in a fall!</p>
+            </div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg overflow-hidden p-1">
+            <svg id="stressStrainSvg" viewBox="0 0 640 240" class="w-full h-auto block"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Liquid Web Fluid Formulation Bench + Material Cards -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Tufts-Style Liquid Silk Formula Mixer</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">Real Lab Chem</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Inspired by Lo Presti et al. (<em>Adv. Funct. Mater.</em>, Oct 2024): coaxial extrusion of regenerated <em>Bombyx mori</em> silk fibroin + dopamine with acetone sheath. Tune additives to see live property trade-offs!
+          </p>
+
+          <div class="space-y-2.5 text-xs">
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Silk Fibroin (RSF) Base</span>
+                <span id="chemRsfVal" class="font-mono font-semibold tabular-nums">12% wt</span>
+              </div>
+              <input id="chemRsf" type="range" min="4" max="24" step="1" value="12" class="w-full" />
+            </label>
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Dopamine (Instant Solidify Trigger)</span>
+                <span id="chemDaVal" class="font-mono font-semibold tabular-nums">5 mg/mL</span>
+              </div>
+              <input id="chemDa" type="range" min="0" max="15" step="0.5" value="5" class="w-full" />
+            </label>
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Chitosan (Insect Shell Reinforcer)</span>
+                <span id="chemChitVal" class="font-mono font-semibold tabular-nums">2.0%</span>
+              </div>
+              <input id="chemChit" type="range" min="0" max="5" step="0.2" value="2.0" class="w-full" />
+            </label>
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Borate Buffer (Sticky Crosslinker)</span>
+                <span id="chemBorVal" class="font-mono font-semibold tabular-nums">50 mM</span>
+              </div>
+              <input id="chemBor" type="range" min="0" max="150" step="5" value="50" class="w-full" />
+            </label>
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Acetone Sheath Flow Ratio</span>
+                <span id="chemAceVal" class="font-mono font-semibold tabular-nums">1.8×</span>
+              </div>
+              <input id="chemAce" type="range" min="0.5" max="4.0" step="0.1" value="1.8" class="w-full" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)] text-xs">
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2">
+              <div class="text-[var(--muted-foreground)]">Est. Tensile</div>
+              <div id="chemOutTensile" class="font-mono font-semibold text-sm tabular-nums">—</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2">
+              <div class="text-[var(--muted-foreground)]">Adhesive Shear</div>
+              <div id="chemOutAdh" class="font-mono font-semibold text-sm tabular-nums">—</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2">
+              <div class="text-[var(--muted-foreground)]">Air-Cure Time</div>
+              <div id="chemOutCure" class="font-mono font-semibold text-sm tabular-nums">—</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2">
+              <div class="text-[var(--muted-foreground)]">Viscosity / Clog Risk</div>
+              <div id="chemOutVisc" class="font-mono font-semibold text-sm tabular-nums">—</div>
+            </div>
+          </div>
+          <button id="applyChemBtn" type="button" class="w-full py-2 rounded-lg text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+            Load Custom Lab Mix into Shooter
+          </button>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <h2 class="text-sm font-semibold">Active Material Dossier</h2>
+          <div id="activeMatDossier" class="text-xs space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: BUILD PLAN & BOM ==================== -->
+    <section id="tab-bom" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">Dynamic Bill of Materials (BOM)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Auto-generated from your exact shooter build — approximate 2026 maker/industrial prices</p>
+            </div>
+            <div class="flex gap-2">
+              <button id="copyBomBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] font-medium cursor-pointer hover:bg-[var(--secondary)]">Copy Markdown</button>
+              <button id="exportJsonBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer hover:opacity-90">Download Blueprint JSON</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-[var(--border)] rounded-lg">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)]">
+                <tr>
+                  <th class="px-3 py-2 font-semibold">Subsystem</th>
+                  <th class="px-3 py-2 font-semibold">Real-World Component / Spec</th>
+                  <th class="px-3 py-2 font-semibold text-right">Qty</th>
+                  <th class="px-3 py-2 font-semibold text-right">Mass (g)</th>
+                  <th class="px-3 py-2 font-semibold text-right">Est. Cost</th>
+                  <th class="px-3 py-2 font-semibold">Tier</th>
+                </tr>
+              </thead>
+              <tbody id="bomTableBody" class="divide-y divide-[var(--border)]"></tbody>
+              <tfoot class="bg-[var(--content)] border-t border-[var(--border)] font-semibold">
+                <tr>
+                  <td colspan="3" class="px-3 py-2">Total (Single Wrist Unit)</td>
+                  <td id="bomTotalMass" class="px-3 py-2 text-right font-mono tabular-nums">—</td>
+                  <td id="bomTotalCost" class="px-3 py-2 text-right font-mono tabular-nums">—</td>
+                  <td id="bomPairNote" class="px-3 py-2 text-[var(--muted-foreground)] font-normal">×2 for pair</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 text-xs">
+            <h2 class="text-sm font-semibold">Electronics &amp; Fabrication Specs</h2>
+            <div id="fabSpecsList" class="space-y-2"></div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 text-xs">
+            <h2 class="text-sm font-semibold">3-Phase Virtual-to-Bench Roadmap</h2>
+            <div class="space-y-2.5">
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <div class="font-semibold text-[var(--foreground)]">Phase 1 — Benchtop Proof (Safe Scale)</div>
+                <p class="text-[var(--muted-foreground)] mt-0.5 leading-relaxed">Print PA12-CF or PETG bracket, test palm double-tap debouncing &amp; solenoid timing at &lt;10 bar. For liquid chemistry, work inside a fume hood with nitrile gloves + goggles; pick up 5–100 g test targets.</p>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <div class="font-semibold text-[var(--foreground)]">Phase 2 — Load-Cell &amp; Anchor Rig</div>
+                <p class="text-[var(--muted-foreground)] mt-0.5 leading-relaxed">Verify fiber break strength, knot loss (~15–35%), and anchor pull-out force on concrete/steel using a static digital crane scale before ever attaching human-scale sandbags.</p>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <div class="font-semibold text-[var(--foreground)]">Phase 3 — Harnessed Controlled Lift</div>
+                <p class="text-[var(--muted-foreground)] mt-0.5 leading-relaxed">Never load bare wrists! Distribute shock through a certified climbing harness + forearm cuff, use redundant static safety belay lines, and stay below 10:1 safety factor for overhead lifting.</p>
+              </div>
+            </div>
+            <div class="p-2.5 rounded-lg border border-[var(--warning)] text-[var(--foreground)] leading-relaxed" style="background: color-mix(in srgb, var(--warning) 10%, transparent);">
+              <strong>Honest Physics &amp; Safety Note:</strong> Real 12 g CO₂ (~57 bar / 830 psi) and 207 bar HPA vessels can rupture dangerously if housed in thin FDM plastics. Acetone &amp; cyanoacrylate fumes require ventilation. This lab simulates engineering reality — never attempt unsecured swinging from heights.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: BIO-ORGANIC (BITE, GENE & HORMONE) ==================== -->
+    <section id="tab-bio" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">Biological Wrist Silk-Gland Concept (Anatomy Map)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">How a real spider&apos;s major ampullate gland would map onto a human forearm</p>
+            </div>
+            <span id="bioRealismBadge" class="text-xs px-2.5 py-0.5 rounded-full font-semibold font-mono border"></span>
+          </div>
+
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg overflow-hidden">
+            <svg id="bioAnatomySvg" viewBox="0 0 740 275" class="w-full h-auto block" role="img" aria-label="Conceptual biological silk gland mapped to a human forearm"></svg>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2.5">
+              <div class="text-[var(--muted-foreground)]">Protein / Shot</div>
+              <div id="bioProteinShot" class="font-mono font-semibold text-sm tabular-nums mt-0.5">—</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2.5">
+              <div class="text-[var(--muted-foreground)]">Energy / Day</div>
+              <div id="bioKcalDay" class="font-mono font-semibold text-sm tabular-nums mt-0.5">—</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2.5">
+              <div class="text-[var(--muted-foreground)]">Food Equivalent</div>
+              <div id="bioFoodEq" class="font-mono font-semibold text-sm tabular-nums mt-0.5">—</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2.5">
+              <div class="text-[var(--muted-foreground)]">Refill Time</div>
+              <div id="bioRefillHr" class="font-mono font-semibold text-sm tabular-nums mt-0.5">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Can a Spider Bite Change Human Genes &amp; Hormones?</h2>
+            <span class="font-mono text-[var(--muted-foreground)]">Real Earth Biology</span>
+          </div>
+          <div id="bioRealityCards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] leading-relaxed text-[var(--muted-foreground)]">
+            <strong class="text-[var(--foreground)]">Bottom Line on Earth (2026):</strong> Real spider venom cannot rewrite human DNA or instantly grow a forearm spinneret organ — it only carries neurotoxins/cytotoxins. However, scientists <strong class="text-[var(--foreground)]">already</strong> transplant spider silk genes (<em>MaSp1/MaSp2</em>) into <strong>yeast, bacteria, silkworms, and goats</strong> to brew real liquid silk protein in vats! That&apos;s how you make &ldquo;organic&rdquo; silk on Earth — then load it into your wrist shooter from Tab 1.
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+          <h2 class="text-sm font-semibold">Gene, Hormone &amp; Metabolism Simulator</h2>
+
+          <label class="block space-y-1">
+            <span class="font-semibold text-[var(--foreground)]">1. Gene Delivery / Origin Pathway</span>
+            <select id="bioVector" class="w-full text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-2 cursor-pointer font-medium">
+              <option value="wild_bite">Wild Spider Bite / Venom (Movie Myth)</option>
+              <option value="crispr_aav">Hypothetical AAV / CRISPR Vector (Theoretical)</option>
+              <option value="silkworm">Transgenic Silkworm (REAL on Earth!)</option>
+              <option value="yeast_ferm">Engineered Yeast / E. coli Vat (REAL — Spiber/Bolt)</option>
+              <option value="goat_milk">Transgenic Goat Milk (REAL — BioSteel)</option>
+            </select>
+            <p id="bioVectorNote" class="text-[var(--muted-foreground)] leading-snug"></p>
+          </label>
+
+          <label class="block space-y-1">
+            <span class="font-semibold text-[var(--foreground)]">2. Spider Silk Gene Expressed</span>
+            <select id="bioGene" class="w-full text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-2 cursor-pointer font-medium">
+              <option value="masp1">MaSp1 — Dragline Core (1,200 MPa · Stiffer)</option>
+              <option value="masp2">MaSp2 — Dragline Elastic (1,100 MPa · 30% Stretch)</option>
+              <option value="darwins_bark">CaSp — Darwin&apos;s Bark Spider (1,650 MPa · 35% Stretch!)</option>
+              <option value="acsp1">AcSp1 — Capture / Wrap Silk (600 MPa · Sticky)</option>
+            </select>
+            <p id="bioGeneNote" class="text-[var(--muted-foreground)] leading-snug"></p>
+          </label>
+
+          <label class="block space-y-1">
+            <span class="font-semibold text-[var(--foreground)]">3. Hormone / Neural Firing Trigger</span>
+            <select id="bioHormone" class="w-full text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-2 cursor-pointer font-medium">
+              <option value="adrenaline">Epinephrine (Adrenaline Spike — Fight/Flight)</option>
+              <option value="ach">Acetylcholine (Voluntary Wrist Flexor Contraction)</option>
+              <option value="igf1">IGF-1 / Androgen Loop (Anabolic Gland Growth)</option>
+              <option value="tet_on">Tet-On Small Molecule (Lab-Controlled On/Off)</option>
+            </select>
+            <p id="bioHormoneNote" class="text-[var(--muted-foreground)] leading-snug"></p>
+          </label>
+
+          <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Organic Thread Diameter</span>
+                <span id="bioDiamVal" class="font-mono font-semibold tabular-nums">1.6 mm</span>
+              </div>
+              <input id="bioDiam" type="range" min="0.2" max="3.0" step="0.1" value="1.6" class="w-full" />
+            </label>
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Shot Length per Swing</span>
+                <span id="bioLenVal" class="font-mono font-semibold tabular-nums">15 m</span>
+              </div>
+              <input id="bioLen" type="range" min="1" max="25" step="1" value="15" class="w-full" />
+            </label>
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Web Shots Fired / Day</span>
+                <span id="bioShotsVal" class="font-mono font-semibold tabular-nums">12 / day</span>
+              </div>
+              <input id="bioShots" type="range" min="1" max="40" step="1" value="12" class="w-full" />
+            </label>
+          </div>
+
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-3 space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Organic Break Strength</span>
+              <span id="bioBreakOut" class="font-mono font-semibold">—</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Swing Tension (70 kg / current)</span>
+              <span id="bioSwingOut" class="font-mono font-semibold">—</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Daily Pure Protein Needed</span>
+              <span id="bioDailyProtOut" class="font-mono font-semibold">—</span>
+            </div>
+          </div>
+
+          <button id="loadBioToSimBtn" type="button" class="w-full py-2 rounded-lg text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+            Test This Bio-Silk in Live Swing Sim &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // ==================== REAL-WORLD DATABASE ====================
+    const USD_TO_INR = 86;
+
+    const MATERIALS = [
+      {
+        id: "dyneema_sk99",
+        name: "Dyneema SK99 (UHMWPE)",
+        category: "Solid Braid Fiber",
+        isFluid: false,
+        utsMPa: 3800,
+        modulusGPa: 135,
+        density: 0.97, // g/cm3
+        elongationPct: 3.5,
+        toughnessMJm3: 66,
+        adhesiveKPa: 0, // needs mechanical anchor/adhesive tip
+        cureTimeS: 0,
+        efficiency: 0.85,
+        costPerMeterUSD: 0.45,
+        availability: "Hobby / Marine",
+        colorVar: "--chart-1",
+        summary: "World's strongest mass-produced thermoplastic fiber (gel-spun, 3.5–7.5M g/mol). Floats on water, 15× stronger than steel by weight. Cannot be sprayed as liquid — requires a micro-spool tether."
+      },
+      {
+        id: "zylon_pbo",
+        name: "Zylon PBO (AS/HM)",
+        category: "Solid Aerospace Fiber",
+        isFluid: false,
+        utsMPa: 5800,
+        modulusGPa: 180,
+        density: 1.54,
+        elongationPct: 3.5,
+        toughnessMJm3: 101,
+        adhesiveKPa: 0,
+        cureTimeS: 0,
+        efficiency: 0.82,
+        costPerMeterUSD: 2.1,
+        availability: "Industrial / Aerospace",
+        colorVar: "--chart-2",
+        summary: "Highest tensile strength commercially spun organic fiber on Earth (5.8 GPa). Very stiff (low stretch = harsh fall shock load) and degrades slowly under UV/humidity without coating."
+      },
+      {
+        id: "kevlar_49",
+        name: "Kevlar 49 (Aramid)",
+        category: "Solid Braid Fiber",
+        isFluid: false,
+        utsMPa: 3000,
+        modulusGPa: 112,
+        density: 1.44,
+        elongationPct: 2.4,
+        toughnessMJm3: 36,
+        adhesiveKPa: 0,
+        cureTimeS: 0,
+        efficiency: 0.85,
+        costPerMeterUSD: 0.35,
+        availability: "Maker / Commercial",
+        colorVar: "--chart-3",
+        summary: "Heat-resistant para-aramid fiber used in aerospace & armor. Snaps crisply at 2.4% strain with very low energy absorption compared to spider silk."
+      },
+      {
+        id: "dragline_silk",
+        name: "Spider Dragline Silk (Ref)",
+        category: "Biopolymer Ideal",
+        isFluid: false,
+        utsMPa: 1300,
+        modulusGPa: 10,
+        density: 1.30,
+        elongationPct: 28,
+        toughnessMJm3: 180,
+        adhesiveKPa: 350,
+        cureTimeS: 0.05,
+        efficiency: 0.90,
+        costPerMeterUSD: 45.0,
+        availability: "Lab Biosynth Only",
+        colorVar: "--success",
+        summary: "Natural benchmark (*Nephila* dragline). Lower peak tensile than Dyneema, yet insane 28% elongation produces 3× the toughness — cushioning falls without snapping spines!"
+      },
+      {
+        id: "steel_304",
+        name: "304 Stainless Micro-Cable",
+        category: "Metal Wire",
+        isFluid: false,
+        utsMPa: 1800,
+        modulusGPa: 193,
+        density: 7.90,
+        elongationPct: 1.8,
+        toughnessMJm3: 16,
+        adhesiveKPa: 0,
+        cureTimeS: 0,
+        efficiency: 0.88,
+        costPerMeterUSD: 0.25,
+        availability: "Hardware Store",
+        colorVar: "--muted-foreground",
+        summary: "Cheap and fireproof, but brutally heavy (8× denser than Dyneema) and zero shock cushioning. Snaps back violently if overloaded."
+      },
+      {
+        id: "tufts_rsf",
+        name: "Tufts RSF-DA + Chitosan",
+        category: "Coaxial Liquid Web",
+        isFluid: true,
+        utsMPa: 107,
+        modulusGPa: 3.2,
+        density: 1.18,
+        elongationPct: 14,
+        toughnessMJm3: 10.5,
+        adhesiveKPa: 280,
+        cureTimeS: 0.08,
+        efficiency: 0.72,
+        costPerMeterUSD: 1.85,
+        availability: "University Lab",
+        colorVar: "--chart-4",
+        summary: "2024 peer-reviewed superhero-inspired material! Regenerated *Bombyx mori* silk fibroin + dopamine + chitosan + borate shot inside an acetone sheath. Solidifies mid-air and lifts 80× its own weight (~0.12 m range demonstrated)."
+      },
+      {
+        id: "nylon_610",
+        name: "Nylon 6,10 (Wet-Spun)",
+        category: "Coaxial Liquid Web",
+        isFluid: true,
+        utsMPa: 75,
+        modulusGPa: 2.1,
+        density: 1.09,
+        elongationPct: 22,
+        toughnessMJm3: 11,
+        adhesiveKPa: 45,
+        cureTimeS: 0.35,
+        efficiency: 0.62,
+        costPerMeterUSD: 0.28,
+        availability: "Chemistry Lab",
+        colorVar: "--chart-5",
+        summary: "Classic hexamethylenediamine + sebacoyl chloride interfacial 'nylon rope trick'. Real liquid-to-solid fiber formation, though slow to cure mid-air and low adhesion without tacky additives."
+      },
+      {
+        id: "diy_silicone",
+        name: "Silicone-Cyano Resin Blend",
+        category: "Pressurized Liquid DIY",
+        isFluid: true,
+        utsMPa: 32,
+        modulusGPa: 0.6,
+        density: 1.05,
+        elongationPct: 45,
+        toughnessMJm3: 7.2,
+        adhesiveKPa: 180,
+        cureTimeS: 0.25,
+        efficiency: 0.58,
+        costPerMeterUSD: 0.20,
+        availability: "DIY / Hardware",
+        colorVar: "--chart-6",
+        summary: "Maker-style elastomeric adhesive resin thinned with volatile solvent. Sticky and stretchy, looks like movie webbing at short range (<4 m), but cannot support dynamic human weight as a thin jet."
+      },
+      {
+        id: "custom_chem",
+        name: "Custom Lab Mix (RSF-DA)",
+        category: "Coaxial Liquid Web",
+        isFluid: true,
+        utsMPa: 107,
+        modulusGPa: 3.2,
+        density: 1.18,
+        elongationPct: 14,
+        toughnessMJm3: 10.5,
+        adhesiveKPa: 280,
+        cureTimeS: 0.08,
+        efficiency: 0.72,
+        costPerMeterUSD: 1.95,
+        availability: "Custom Lab Synth",
+        colorVar: "--primary",
+        summary: "Your custom-tuned formulation from the Materials & Chemistry tab mixer."
+      }
+    ];
+
+    const PROPULSION = [
+      { id: "co2_12g", name: "12g Liquid CO₂ Capsule", maxBar: 57, gasLitersSTP: 6.1, massG: 42, costUSD: 1.5, pulseL: 0.22, tier: "Hobby", note: "~57 bar vapor @ 20°C; self-chills on rapid fire" },
+      { id: "hpa_micro", name: "HPA 3000 psi Micro-Tank", maxBar: 80, gasLitersSTP: 18.0, massG: 215, costUSD: 95, pulseL: 0.28, tier: "Maker/Paintball", note: "Regulated 207→80 bar; zero cooldown drop" },
+      { id: "green_gas", name: "HFC-152a / Propane Can", maxBar: 8.5, gasLitersSTP: 4.0, massG: 58, costUSD: 8, pulseL: 0.16, tier: "Hobby", note: "Low pressure (7–9 bar); gentle bench testing" },
+      { id: "co2_dual", name: "Dual 16g Threaded CO₂", maxBar: 57, gasLitersSTP: 16.2, massG: 112, costUSD: 6, pulseL: 0.30, tier: "Hobby/Bike", note: "More shots & lower thermal sag" },
+      { id: "spring_coil", name: "Torsion Spring + Solenoid", maxBar: 24, gasLitersSTP: 99, massG: 140, costUSD: 28, pulseL: 0.18, tier: "Maker", note: "Infinite dry cycles (rechargeable LiPo)" }
+    ];
+
+    const VALVES = [
+      { id: "parker_c7", name: "Parker C7 Micro-Solenoid", maxBar: 10, responseMs: 6, massG: 14, costUSD: 68, cd: 0.72, tier: "Industrial", note: "Ultra-tiny 7 mm body; rated 10 bar max" },
+      { id: "custom_spool", name: "CNC High-P Spool Valve", maxBar: 85, responseMs: 4, massG: 65, costUSD: 140, cd: 0.80, tier: "Machined", note: "Balanced pilot spool for 80 bar CO₂/HPA" },
+      { id: "piezo_burst", name: "Piezo Fast-Gate Injector", maxBar: 65, responseMs: 1.2, massG: 32, costUSD: 185, cd: 0.78, tier: "Lab/Aero", note: "Sub-2 ms crisp THWIP impulse shutoff" },
+      { id: "cam_pin", name: "Mechanical Hammer Pin", maxBar: 60, responseMs: 12, massG: 48, costUSD: 22, cd: 0.68, tier: "Maker", note: "No battery needed; heavy palm force" }
+    ];
+
+    const HOUSING = [
+      { id: "ti_64", name: "Ti-6Al-4V (DMLS Titanium)", yieldMPa: 880, density: 4.43, volCm3: 24, costUSD: 320, tier: "Aerospace", note: "Extreme strength-to-weight pressure block" },
+      { id: "al_7075", name: "7075-T6 CNC Aluminum", yieldMPa: 503, density: 2.81, volCm3: 26, costUSD: 115, tier: "Machined", note: "Gold standard IRL maker build alloy" },
+      { id: "pa12_cf", name: "PA12 Carbon-Nylon (SLS)", yieldMPa: 68, density: 1.15, volCm3: 30, costUSD: 48, tier: "Pro 3D-Print", note: "Great for brackets; risky for bare >35 bar" },
+      { id: "petg_cf", name: "PETG-CF (FDM Print)", yieldMPa: 48, density: 1.29, volCm3: 34, costUSD: 12, tier: "Hobby", note: "Low-cost frame only — do NOT pressurize directly" },
+      { id: "abs_proto", name: "ABS Prototype Shell", yieldMPa: 36, density: 1.04, volCm3: 34, costUSD: 8, tier: "Hobby", note: "Cosplay / <10 bar safe bench tests" }
+    ];
+
+    const ANCHORS = [
+      { id: "barbed_ti", name: "Barbed Ti Micro-Grapple", massG: 14, costUSD: 35, mechHoldN: 4500, padCm2: 18, tier: "Machined", note: "Catches ledges, steel beams, concrete cracks" },
+      { id: "epoxy_pad", name: "2-Part Fast-Cure Epoxy Pad", massG: 12, costUSD: 18, mechHoldN: 2400, padCm2: 24, tier: "Maker", note: "High shear after ~3–5 s cure; weak on dust" },
+      { id: "em_clamp", name: "Neodymium / EM Steel Anchor", massG: 26, costUSD: 28, mechHoldN: 3200, padCm2: 12, tier: "Maker", note: "Insane snap-lock ONLY on ferromagnetic steel!" },
+      { id: "vacuum_micro", name: "Mini Suction Cup Dart", massG: 10, costUSD: 12, mechHoldN: 140, padCm2: 20, tier: "Hobby", note: "Safe on glass, ~10–14 kg max hold" },
+      { id: "coaxial_nozzle", name: "Coaxial Acetone-Sheath Tip", massG: 9, costUSD: 42, mechHoldN: 0, padCm2: 0.6, tier: "Lab", note: "Pure liquid stream — relies 100% on chemical adhesion" }
+    ];
+
+    const SURFACES = {
+      concrete: { name: "Concrete", mechMult: 0.85, adhMult: 0.90, colorVar: "--muted-foreground" },
+      steel:    { name: "Painted Steel", mechMult: 1.15, adhMult: 0.75, colorVar: "--chart-1" },
+      brick:    { name: "Weathered Brick", mechMult: 0.75, adhMult: 0.55, colorVar: "--warning" },
+      glass:    { name: "Glass Curtain", mechMult: 0.08, adhMult: 1.10, colorVar: "--chart-4" },
+      wood:     { name: "Dry Timber", mechMult: 0.70, adhMult: 0.85, colorVar: "--chart-5" }
+    };
+
+    const PRESETS = {
+      maker_dyneema: {
+        propulsion: "co2_12g", valve: "custom_spool", housing: "al_7075", material: "dyneema_sk99", anchor: "barbed_ti",
+        diameterMm: 1.4, pressureBar: 48, lengthM: 12, riderMassKg: 70, wallMm: 2.2, surface: "concrete"
+      },
+      tufts_2024: {
+        propulsion: "green_gas", valve: "parker_c7", housing: "pa12_cf", material: "tufts_rsf", anchor: "coaxial_nozzle",
+        diameterMm: 0.5, pressureBar: 7, lengthM: 1.0, riderMassKg: 0.12, wallMm: 1.8, surface: "glass"
+      },
+      hybrid_apex: {
+        propulsion: "hpa_micro", valve: "piezo_burst", housing: "ti_64", material: "zylon_pbo", anchor: "barbed_ti",
+        diameterMm: 1.2, pressureBar: 70, lengthM: 18, riderMassKg: 75, wallMm: 2.4, surface: "steel"
+      },
+      garage_diy: {
+        propulsion: "green_gas", valve: "cam_pin", housing: "petg_cf", material: "nylon_610", anchor: "coaxial_nozzle",
+        diameterMm: 1.0, pressureBar: 8, lengthM: 3.0, riderMassKg: 2.0, wallMm: 2.5, surface: "wood"
+      },
+      comic_bench: {
+        propulsion: "hpa_micro", valve: "piezo_burst", housing: "ti_64", material: "dragline_silk", anchor: "epoxy_pad",
+        diameterMm: 2.2, pressureBar: 68, lengthM: 20, riderMassKg: 76, wallMm: 2.6, surface: "concrete"
+      }
+    };
+
+    // ==================== STATE ====================
+    const state = {
+      ...PRESETS.maker_dyneema,
+      viewMode: "cutaway", // cutaway | exploded
+      simMode: "shot",     // shot | swing | drop
+      dropHeightM: 10,
+      shotAngleDeg: 22,
+      currency: "USD",     // USD | INR
+      audioOn: true,
+      cartridgePct: 100,
+      palmTaps: 0,
+      lastTapTime: 0,
+      customChem: { rsf: 12, da: 5, chit: 2.0, bor: 50, ace: 1.8 }
+    };
+
+    // ==================== AUDIO SYNTH (THWIP!) ====================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!state.audioOn) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playThwipSound(isFluid) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Filtered white noise burst for pneumatic hiss
+      const len = Math.floor(ctx.sampleRate * 0.22);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * (isFluid ? 0.08 : 0.045)));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(isFluid ? 1800 : 3200, now);
+      filter.frequency.exponentialRampToValueAtTime(isFluid ? 700 : 900, now + 0.16);
+      filter.Q.value = isFluid ? 1.8 : 2.6;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.28, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+
+      noise.connect(filter).connect(gain).connect(ctx.destination);
+      noise.start(now);
+
+      // Solenoid click thump
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.055);
+      og.gain.setValueAtTime(0.25, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(og).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.065);
+    }
+
+    function playSnapSound() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(90, now + 0.14);
+      og.gain.setValueAtTime(0.18, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(og).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    }
+
+    // ==================== ENGINEERING MODEL ====================
+    function getItem(arr, id) {
+      return arr.find(x => x.id === id) || arr[0];
+    }
+
+    function computeCustomChemProps() {
+      const c = state.customChem;
+      // Grounded around Tufts Oct 2024 baseline (12% RSF, 5 mg/mL DA, 2% Chit, 50mM Bor -> ~107 MPa, ~280 kPa)
+      const rsfFactor = 0.45 + 0.55 * (c.rsf / 12);
+      const chitMult = 0.35 + 0.65 * Math.min(2.0, (c.chit / 2.0) * 1.0); // saturates gently
+      const daMult = 0.3 + 0.7 * Math.min(1.5, c.da / 5);
+      const uts = Math.min(260, Math.max(8, 107 * rsfFactor * chitMult * (0.7 + 0.3 * daMult) * (c.ace > 2.8 ? 0.88 : 1.0)));
+      const adh = Math.min(540, Math.max(15, 280 * (0.25 + 0.75 * Math.min(2.0, c.bor / 50)) * (0.4 + 0.6 * Math.min(1.6, c.da / 5))));
+      const cureS = Math.max(0.03, Math.min(1.8, 0.28 / Math.max(0.25, (0.3 + c.da / 5) * (c.ace / 1.6))));
+      const viscPas = +(0.08 + 0.04 * Math.pow(c.rsf / 6, 2.2) + 0.12 * c.chit + 0.002 * c.bor).toFixed(2);
+      const elong = Math.max(5, Math.min(35, 14 + (c.bor / 10) - (c.chit * 2.2)));
+      const modulus = Math.max(0.4, Math.min(8, 3.2 * (c.rsf / 12) * (0.5 + 0.5 * c.chit / 2)));
+      return { utsMPa: +uts.toFixed(1), adhesiveKPa: +adh.toFixed(0), cureTimeS: +cureS.toFixed(2), viscPas, elongationPct: +elong.toFixed(1), modulusGPa: +modulus.toFixed(2) };
+    }
+
+    function computeMetrics() {
+      const prop = getItem(PROPULSION, state.propulsion);
+      const valve = getItem(VALVES, state.valve);
+      const house = getItem(HOUSING, state.housing);
+      const mat = getItem(MATERIALS, state.material);
+      const anchor = getItem(ANCHORS, state.anchor);
+      const surf = SURFACES[state.surface];
+
+      const effectiveMat = mat.id === "custom_chem"
+        ? { ...mat, ...computeCustomChemProps() }
+        : mat;
+
+      const dM = state.diameterMm / 1000;
+      const areaM2 = Math.PI * (dM / 2) ** 2;
+      const areaMm2 = areaM2 * 1e6;
+
+      // Realistic effective pressure capped by propellant tank (unless user intentionally overpressures to see failure!)
+      const pBar = state.pressureBar;
+      const pPa = pBar * 1e5;
+
+      // Line mass for shot length
+      const lineDensityKgM3 = effectiveMat.density * 1000;
+      const lineMassKg = lineDensityKgM3 * areaM2 * state.lengthM;
+      const lineMassG = lineMassKg * 1000;
+
+      // Spool / reservoir overhead mass
+      const cartridgeFluidMl = effectiveMat.isFluid ? 22 : 0;
+      const payloadMassG = effectiveMat.isFluid
+        ? 22 * effectiveMat.density * 1.35 + 24 // fluid + acetone sheath + mini canister
+        : lineMassG * 2.1 + 32; // spool + wound spare length
+
+      // Housing mass scales slightly with wall thickness
+      const housingMassG = Math.round(house.volCm3 * house.density * (0.72 + 0.16 * state.wallMm));
+      const electronicsMassG = 38; // 2S LiPo micro pack + MCU + palm Hall switch + wiring
+      const totalMassG = Math.round(prop.massG + valve.massG + housingMassG + anchor.massG + payloadMassG + electronicsMassG);
+
+      // Break force
+      const breakForceN = effectiveMat.utsMPa * 1e6 * areaM2 * effectiveMat.efficiency;
+
+      // Spring stiffness k = E*A / L
+      const E_Pa = effectiveMat.modulusGPa * 1e9;
+      const springK = (E_Pa * areaM2) / Math.max(0.2, state.lengthM);
+
+      // Anchor / Adhesive Hold Force on selected surface
+      let anchorHoldN = 0;
+      if (anchor.id === "em_clamp") {
+        anchorHoldN = state.surface === "steel" ? anchor.mechHoldN : 0;
+      } else if (anchor.id === "vacuum_micro") {
+        anchorHoldN = state.surface === "glass" ? 280 : state.surface === "steel" ? 190 : 35;
+      } else if (anchor.id === "coaxial_nozzle") {
+        // Pure chemical pad from splatted droplet (typically ~0.6 - 2.5 cm2)
+        const splatAreaM2 = Math.max(0.4e-4, Math.min(4e-4, areaM2 * 45));
+        const adhPa = Math.max(20, effectiveMat.adhesiveKPa) * 1000 * surf.adhMult;
+        anchorHoldN = adhPa * splatAreaM2;
+      } else if (anchor.id === "epoxy_pad") {
+        const adhPa = 8.5e6 * surf.adhMult * 0.4; // fast-cure partial strength on real unprepped wall
+        anchorHoldN = Math.min(anchor.mechHoldN, adhPa * (anchor.padCm2 * 1e-4) * 0.18);
+      } else {
+        // Barbed Ti grapple
+        anchorHoldN = anchor.mechHoldN * surf.mechMult;
+      }
+
+      // Swing peak tension: pendulum dropped from 65° release angle -> T_max = m*g*(3 - 2*cos(65°))
+      const g = 9.81;
+      const theta0 = (65 * Math.PI) / 180;
+      const staticLoadN = state.riderMassKg * g;
+      const swingPeakN = staticLoadN * (3 - 2 * Math.cos(theta0));
+
+      // Free-fall arrest peak tension estimate (energy conservation: m*g*(h + dx) = 0.5*k*dx^2)
+      const h = state.dropHeightM;
+      const fallDx = (staticLoadN + Math.sqrt(staticLoadN ** 2 + 2 * springK * staticLoadN * h)) / springK;
+      const fallPeakN = springK * fallDx;
+      const fallPeakG = fallPeakN / Math.max(0.1, staticLoadN);
+
+      // Exit velocity (Bernoulli for fluid vs pneumatic impulse for tethered anchor dart)
+      let exitVelMs = 0;
+      if (effectiveMat.isFluid) {
+        const viscPenalty = state.diameterMm < 0.6 ? 0.55 : state.diameterMm < 1.0 ? 0.78 : 0.92;
+        exitVelMs = Math.min(180, valve.cd * Math.sqrt((2 * pPa) / Math.max(800, lineDensityKgM3)) * viscPenalty);
+      } else {
+        // Work done by gas pulse expanding into mini barrel
+        const effMassKg = Math.max(0.015, (anchor.massG / 1000) + lineMassKg * 0.35);
+        const pulseJ = 0.42 * pPa * (prop.pulseL * 1e-3);
+        exitVelMs = Math.min(240, Math.sqrt((2 * pulseJ) / effMassKg) * valve.cd);
+      }
+
+      // Recoil impulse force (averaged over 40 ms launch)
+      const launchMassKg = effectiveMat.isFluid ? Math.max(0.004, lineMassKg) : (anchor.massG / 1000) + lineMassKg * 0.4;
+      const recoilN = (launchMassKg * exitVelMs) / 0.04;
+
+      // Thin-wall hoop stress: sigma_hoop = P * r / t (assuming 9 mm inner chamber radius)
+      const innerR = 9.0; // mm
+      const hoopMPa = (pBar * 0.1 * innerR) / state.wallMm;
+      const hoopSF = house.yieldMPa / Math.max(0.01, hoopMPa);
+
+      // Shots per cartridge
+      const gasShots = prop.id === "spring_coil"
+        ? 45 // LiPo battery cycles
+        : Math.max(1, Math.floor((prop.gasLitersSTP / ((pBar / 10) * prop.pulseL * 1.15))));
+      const fluidShots = effectiveMat.isFluid
+        ? Math.max(1, Math.floor(cartridgeFluidMl / Math.max(0.25, areaMm2 * state.lengthM)))
+        : 2; // compact wrist spool holds 2 lengths before reload
+      const shotsPerCart = Math.min(gasShots, fluidShots);
+
+      // Adhesive pad area needed if holding swing load purely via chemical stickiness
+      const adhKPaForCalc = effectiveMat.adhesiveKPa > 0 ? effectiveMat.adhesiveKPa * surf.adhMult : 280 * surf.adhMult;
+      const padAreaCm2Needed = (swingPeakN / (adhKPaForCalc * 1000)) * 1e4;
+
+      // Cost
+      const lineCostUSD = effectiveMat.costPerMeterUSD * state.lengthM * 2;
+      const electronicsCostUSD = 32;
+      const totalCostUSD = prop.costUSD + valve.costUSD + house.costUSD + anchor.costUSD + lineCostUSD + electronicsCostUSD;
+
+      // Overpressure / Warning checks
+      const issues = [];
+      if (pBar > valve.maxBar) issues.push({ level: "error", text: `Valve Overrated: ${pBar} bar > ${valve.maxBar} bar max` });
+      if (pBar > prop.maxBar) issues.push({ level: "warn", text: `Above ${prop.name} max (${prop.maxBar} bar)` });
+      if (hoopSF < 1.5) issues.push({ level: "error", text: `BURST RISK: Hoop SF ${hoopSF.toFixed(2)}× (${house.name})` });
+      else if (hoopSF < 2.5) issues.push({ level: "warn", text: `Low Wall SF ${hoopSF.toFixed(1)}× — thicken wall or switch metal` });
+      if (anchor.id === "em_clamp" && state.surface !== "steel") issues.push({ level: "error", text: `Magnet fails on ${surf.name}` });
+      if (totalMassG > 850) issues.push({ level: "warn", text: `Heavy Wrist Unit (${totalMassG} g > 850 g ergonomic)` });
+      if (effectiveMat.isFluid && state.lengthM > 3.5) issues.push({ level: "warn", text: `Liquid jet breaks up into droplets past ~3–4 m` });
+      if (swingPeakN > 2800 && state.riderMassKg > 40) issues.push({ level: "warn", text: `Human wrist limit exceeded (${Math.round(swingPeakN)} N) — use harness cuff` });
+
+      const lineSF = breakForceN / Math.max(0.01, swingPeakN);
+      const anchorSF = anchorHoldN / Math.max(0.01, swingPeakN);
+      const staticSF = breakForceN / Math.max(0.01, staticLoadN);
+
+      let verdict = { label: "OBJECT-GRABBER", tone: "info", trl: "TRL 5–6" };
+      if (hoopSF < 1.5 || pBar > valve.maxBar * 1.2) {
+        verdict = { label: "OVERPRESSURE FAIL", tone: "error", trl: "UNSAFE" };
+      } else if (state.riderMassKg >= 40) {
+        if (lineSF >= 1.8 && anchorSF >= 1.2 && !effectiveMat.isFluid) {
+          verdict = { label: "SWING-CAPABLE (RIG)", tone: "success", trl: "TRL 4–5" };
+        } else if (lineSF >= 1.0 && anchorSF >= 1.0) {
+          verdict = { label: "MARGINAL HOLD", tone: "warn", trl: "TRL 3" };
+        } else if (anchorSF < 1.0 && lineSF >= 1.0) {
+          verdict = { label: "ANCHOR PULL-OUT", tone: "error", trl: "TRL 2–3" };
+        } else {
+          verdict = { label: "LINE SNAP RISK", tone: "error", trl: "TRL 2" };
+        }
+      } else {
+        if (staticSF >= 1.5 && anchorHoldN >= staticLoadN * 1.2) {
+          verdict = { label: "OBJECT-GRABBER OK", tone: "success", trl: "TRL 6" };
+        } else {
+          verdict = { label: "TOO WEAK FOR TARGET", tone: "error", trl: "TRL 3" };
+        }
+      }
+
+      return {
+        prop, valve, house, mat: effectiveMat, anchor, surf,
+        areaMm2, areaM2, lineMassG, housingMassG, payloadMassG, electronicsMassG, totalMassG,
+        breakForceN, springK, anchorHoldN, staticLoadN, swingPeakN, fallPeakN, fallPeakG, fallDx,
+        exitVelMs, recoilN, hoopMPa, hoopSF, gasShots, fluidShots, shotsPerCart,
+        padAreaCm2Needed, lineCostUSD, electronicsCostUSD, totalCostUSD,
+        lineSF, anchorSF, staticSF, issues, verdict
+      };
+    }
+
+    function fmtMoney(usd) {
+      if (state.currency === "INR") {
+        return `₹${Math.round(usd * USD_TO_INR).toLocaleString("en-IN")}`;
+      }
+      return `$${usd < 10 ? usd.toFixed(2) : Math.round(usd).toLocaleString("en-US")}`;
+    }
+
+    function toneColors(tone) {
+      if (tone === "success") return { fg: "var(--success)", bg: "color-mix(in srgb, var(--success) 15%, transparent)" };
+      if (tone === "warn")    return { fg: "var(--warning)", bg: "color-mix(in srgb, var(--warning) 16%, transparent)" };
+      if (tone === "error")   return { fg: "var(--error)",   bg: "color-mix(in srgb, var(--error) 16%, transparent)" };
+      return { fg: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 14%, transparent)" };
+    }
+
+    // ==================== RENDER: BLUEPRINT SVG ====================
+    function renderBlueprint(m) {
+      const svg = document.getElementById("blueprintSvg");
+      const ex = state.viewMode === "exploded" ? 1 : 0;
+      const matColor = `var(${m.mat.colorVar || "--primary"})`;
+      const warnGlow = m.hoopSF < 1.5 || state.pressureBar > m.valve.maxBar;
+      const housingStroke = warnGlow ? "var(--error)" : "var(--foreground)";
+      const gasBarColor = state.pressureBar > m.prop.maxBar ? "var(--error)" : "var(--chart-1)";
+
+      const dxProp = -36 * ex;
+      const dyProp = -22 * ex;
+      const dxValve = 0;
+      const dyValve = -28 * ex;
+      const dxBay = 0;
+      const dyBay = 26 * ex;
+      const dxNozzle = 48 * ex;
+      const dyNozzle = 0;
+
+      const isFluid = m.mat.isFluid;
+
+      svg.innerHTML = `
+        <defs>
+          <pattern id="bpGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M24 0H0V24" fill="none" stroke="var(--border)" stroke-width="0.6" opacity="0.5"/>
+          </pattern>
+          <linearGradient id="metalGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--card)" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="var(--secondary)" stop-opacity="0.8"/>
+          </linearGradient>
+          <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 8 5 L 0 9 z" fill="var(--muted-foreground)"/>
+          </marker>
+        </defs>
+
+        <rect width="760" height="340" fill="url(#bpGrid)" />
+
+        <!-- Subtle Forearm Reference Silhouette -->
+        <g opacity="${ex ? 0.22 : 0.45}">
+          <path d="M 35 232 L 560 220 C 605 218 638 228 656 244 C 668 256 664 275 642 280 L 580 282 C 555 282 542 278 525 276 L 35 292 Z"
+                fill="var(--secondary)" stroke="var(--border)" stroke-width="1.5" />
+          <text x="54" y="266" font-size="12" fill="var(--muted-foreground)" font-family="monospace">FOREARM / WRIST CUFF AXIS</text>
+          <!-- Strap bands -->
+          <rect x="175" y="220" width="24" height="72" rx="4" fill="var(--card)" stroke="var(--border)" stroke-width="1.2"/>
+          <rect x="355" y="216" width="24" height="68" rx="4" fill="var(--card)" stroke="var(--border)" stroke-width="1.2"/>
+        </g>
+
+        <!-- Palm Double-Tap Trigger Switch -->
+        <g transform="translate(${505 + 16 * ex}, ${235 + 10 * ex})">
+          <rect x="0" y="0" width="66" height="16" rx="5" fill="var(--card)" stroke="var(--primary)" stroke-width="1.6"/>
+          <circle cx="18" cy="8" r="3" fill="var(--primary)"/>
+          <circle cx="34" cy="8" r="3" fill="var(--primary)"/>
+          <path d="M -2 -2 L -2 -32 L -46 -32" fill="none" stroke="var(--primary)" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <text x="33" y="34" text-anchor="middle" font-size="12" fill="var(--foreground)" font-weight="600">Palm Trigger</text>
+          <text x="33" y="48" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">2× Tap Hall</text>
+        </g>
+
+        <!-- Main Chassis Housing -->
+        <g>
+          <rect x="132" y="114" width="388" height="106" rx="14" fill="url(#metalGrad)" stroke="${housingStroke}" stroke-width="${warnGlow ? 2.6 : 1.8}" />
+          ${warnGlow ? `<rect x="128" y="110" width="396" height="114" rx="17" fill="none" stroke="var(--error)" stroke-width="2" class="pulse-ring"/>` : ""}
+          <text x="148" y="102" font-size="12" font-weight="600" fill="${warnGlow ? "var(--error)" : "var(--foreground)"}">${m.house.name} · Wall ${state.wallMm.toFixed(1)} mm (SF ${m.hoopSF.toFixed(1)}×)</text>
+        </g>
+
+        <!-- Gas Cartridge / Propulsion Unit -->
+        <g transform="translate(${dxProp}, ${dyProp})">
+          <rect x="148" y="130" width="132" height="44" rx="10" fill="var(--content)" stroke="${gasBarColor}" stroke-width="1.8"/>
+          <rect x="278" y="143" width="18" height="18" rx="3" fill="var(--card)" stroke="${gasBarColor}" stroke-width="1.6"/>
+          <!-- Pressure level bar inside cartridge -->
+          <rect x="155" y="138" width="${Math.max(12, Math.min(118, (state.cartridgePct / 100) * 118))}" height="28" rx="6" fill="${gasBarColor}" opacity="0.32"/>
+          <text x="214" y="156" text-anchor="middle" font-size="12" font-family="monospace" font-weight="700" fill="var(--foreground)">${state.pressureBar} bar</text>
+          <line x1="196" y1="128" x2="170" y2="54" stroke="var(--muted-foreground)" stroke-width="1"/>
+          <text x="166" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${m.prop.name}</text>
+          <text x="166" y="57" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${m.prop.massG} g · ${m.gasShots} gas shots</text>
+        </g>
+
+        <!-- High-Speed Valve / Manifold -->
+        <g transform="translate(${dxValve}, ${dyValve})">
+          <rect x="304" y="132" width="76" height="40" rx="6" fill="var(--card)" stroke="${state.pressureBar > m.valve.maxBar ? "var(--error)" : "var(--foreground)"}" stroke-width="1.8"/>
+          <path d="M 326 132 v -12 h 32 v 12" fill="var(--content)" stroke="var(--muted-foreground)" stroke-width="1.3"/>
+          <line x1="342" y1="120" x2="342" y2="172" stroke="${state.pressureBar > m.valve.maxBar ? "var(--error)" : "var(--primary)"}" stroke-width="2.2" stroke-dasharray="3 2"/>
+          <text x="342" y="156" text-anchor="middle" font-size="12" font-family="monospace" fill="var(--foreground)">${m.valve.responseMs}ms</text>
+          <line x1="342" y1="118" x2="395" y2="54" stroke="var(--muted-foreground)" stroke-width="1"/>
+          <text x="415" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${m.valve.name}</text>
+          <text x="415" y="57" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Max ${m.valve.maxBar} bar · ${m.valve.massG} g</text>
+        </g>
+
+        <!-- Transfer Tube -->
+        ${!ex ? `<path d="M 296 152 H 304 M 380 152 H 410" stroke="${gasBarColor}" stroke-width="4" stroke-linecap="round"/>` : ""}
+
+        <!-- Payload Bay: Either Coaxial Liquid Chamber OR Micro-Spool Drum -->
+        <g transform="translate(${dxBay}, ${dyBay})">
+          ${isFluid ? `
+            <rect x="290" y="178" width="176" height="30" rx="6" fill="var(--content)" stroke="${matColor}" stroke-width="1.8"/>
+            <rect x="294" y="182" width="168" height="10" rx="2" fill="var(--chart-4)" opacity="0.35"/>
+            <rect x="294" y="194" width="168" height="10" rx="2" fill="${matColor}" opacity="0.65"/>
+            <text x="378" y="198" text-anchor="middle" font-size="12" font-family="monospace" fill="var(--foreground)" font-weight="600">COAXIAL FLUID BAY</text>
+          ` : `
+            <rect x="290" y="178" width="176" height="30" rx="8" fill="var(--content)" stroke="${matColor}" stroke-width="1.8"/>
+            ${Array.from({length: 12}).map((_, i) => `<line x1="${304 + i*12}" y1="181" x2="${304 + i*12}" y2="205" stroke="${matColor}" stroke-width="3" opacity="0.72"/>`).join("")}
+            <text x="378" y="198" text-anchor="middle" font-size="12" font-family="monospace" fill="var(--foreground)" font-weight="700">MICRO-SPOOL (${state.lengthM}m)</text>
+          `}
+          <line x1="330" y1="208" x2="292" y2="296" stroke="var(--muted-foreground)" stroke-width="1"/>
+          <text x="275" y="312" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${m.mat.name}</text>
+          <text x="275" y="327" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Ø ${state.diameterMm.toFixed(1)} mm · ${Math.round(m.mat.utsMPa)} MPa UTS</text>
+        </g>
+
+        <!-- Nozzle & Anchor Tip -->
+        <g transform="translate(${dxNozzle}, ${dyNozzle})">
+          <path d="M 520 138 L 570 144 L 584 152 L 570 160 L 520 166 Z" fill="var(--card)" stroke="var(--foreground)" stroke-width="1.8"/>
+          ${m.anchor.id === "barbed_ti" ? `
+            <path d="M 584 152 L 624 152 M 604 152 L 594 134 M 604 152 L 594 170 M 618 152 L 608 139 M 618 152 L 608 165" stroke="${matColor}" stroke-width="2.6" stroke-linecap="round"/>
+          ` : m.anchor.id === "coaxial_nozzle" ? `
+            <path d="M 584 148 L 620 152 L 584 156" fill="var(--chart-4)" opacity="0.55" stroke="var(--chart-4)" stroke-width="1.5"/>
+            <line x1="584" y1="152" x2="652" y2="152" stroke="${matColor}" stroke-width="2.2" stroke-dasharray="6 3"/>
+          ` : `
+            <rect x="584" y="140" width="22" height="24" rx="5" fill="${matColor}" opacity="0.7" stroke="var(--foreground)" stroke-width="1.4"/>
+          `}
+          <line x1="598" y1="142" x2="640" y2="86" stroke="var(--muted-foreground)" stroke-width="1"/>
+          <text x="640" y="64" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${m.anchor.name}</text>
+          <text x="640" y="80" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">v₀ ≈ ${m.exitVelMs.toFixed(0)} m/s</text>
+        </g>
+
+        <!-- Overall Dimension Callout -->
+        <line x1="132" y1="242" x2="520" y2="242" stroke="var(--muted-foreground)" stroke-width="1" marker-start="url(#arr)" marker-end="url(#arr)" opacity="${ex ? 0.3 : 0.85}"/>
+        <text x="326" y="256" text-anchor="middle" font-size="12" font-family="monospace" fill="var(--muted-foreground)">≈ 148 mm × 56 mm × 38 mm · ${m.totalMassG} g total</text>
+      `;
+    }
+
+    // ==================== RENDER: SUBSYSTEM CARDS ====================
+    function renderSubsystemPickers(m) {
+      const wrap = document.getElementById("subsystemPickers");
+      const groups = [
+        { key: "material",   title: "Web Material / Chemistry", items: MATERIALS, selected: state.material },
+        { key: "propulsion", title: "Propellant / Cartridge",   items: PROPULSION, selected: state.propulsion },
+        { key: "valve",      title: "Valve / Actuator",         items: VALVES, selected: state.valve },
+        { key: "housing",    title: "Chassis / Pressure Block", items: HOUSING, selected: state.housing },
+        { key: "anchor",     title: "Nozzle / Anchor Tip",      items: ANCHORS, selected: state.anchor }
+      ];
+
+      wrap.innerHTML = groups.map(g => `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-[var(--foreground)]">${g.title}</span>
+            <span class="text-[var(--muted-foreground)] font-mono">${getItem(g.items, g.selected).tier || getItem(g.items, g.selected).availability || ""}</span>
+          </div>
+          <select data-state-key="${g.key}" class="sub-select w-full text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-2 cursor-pointer font-medium">
+            ${g.items.map(it => {
+              let spec = "";
+              if (g.key === "material") spec = `${Math.round(it.utsMPa)} MPa · ${it.isFluid ? "Liquid" : "Fiber"}`;
+              if (g.key === "propulsion") spec = `${it.maxBar} bar · ${it.massG} g · ${fmtMoney(it.costUSD)}`;
+              if (g.key === "valve") spec = `${it.maxBar} bar · ${it.responseMs} ms · ${fmtMoney(it.costUSD)}`;
+              if (g.key === "housing") spec = `Yield ${it.yieldMPa} MPa · ${fmtMoney(it.costUSD)}`;
+              if (g.key === "anchor") spec = `${it.massG} g · ${fmtMoney(it.costUSD)}`;
+              return `<option value="${it.id}" ${it.id === g.selected ? "selected" : ""}>${it.name} (${spec})</option>`;
+            }).join("")}
+          </select>
+          <p class="text-xs text-[var(--muted-foreground)] leading-snug">
+            ${getItem(g.items, g.selected).note || getItem(g.items, g.selected).summary}
+          </p>
+        </div>
+      `).join("");
+
+      wrap.querySelectorAll(".sub-select").forEach(sel => {
+        sel.addEventListener("change", (e) => {
+          const key = e.target.getAttribute("data-state-key");
+          state[key] = e.target.value;
+          // Auto-align nozzle tip when toggling between fluid vs solid fiber? Keep smart nudge optional!
+          if (key === "material") {
+            const mat = getItem(MATERIALS, state.material);
+            if (mat.isFluid && state.anchor !== "coaxial_nozzle") {
+              // stay user-controlled, just inform via diagnostics
+            }
+          }
+          state.cartridgePct = 100;
+          updateAll();
+        });
+      });
+    }
+
+    // ==================== RENDER: ASHBY & STRESS-STRAIN SVGs ====================
+    function renderAshbyChart() {
+      const svg = document.getElementById("ashbySvg");
+      const W = 640, H = 310, ml = 62, mr = 24, mt = 24, mb = 44;
+      const pw = W - ml - mr, ph = H - mt - mb;
+
+      // X: elongation % (log 1 to 100), Y: tensile MPa (log 10 to 10000)
+      const xLog = v => ml + (Math.log10(Math.max(1, Math.min(100, v))) / 2) * pw;
+      const yLog = v => mt + ph - ((Math.log10(Math.max(10, Math.min(10000, v))) - 1) / 3) * ph;
+
+      const xTicks = [1, 2, 5, 10, 20, 50, 100];
+      const yTicks = [10, 30, 100, 300, 1000, 3000, 10000];
+
+      // Target safe human-swing region (1000+ MPa, 2–40% elong)
+      const zx1 = xLog(2.2), zx2 = xLog(42), zy1 = yLog(8000), zy2 = yLog(900);
+
+      const dots = MATERIALS.filter(mat => mat.id !== "custom_chem" || state.material === "custom_chem").map(mat => {
+        const em = mat.id === "custom_chem" ? { ...mat, ...computeCustomChemProps() } : mat;
+        const cx = xLog(em.elongationPct);
+        const cy = yLog(em.utsMPa);
+        const isActive = mat.id === state.material;
+        const labelShort = mat.name.split(" (")[0].replace("Spider ", "");
+        const tx = cx > 460 ? cx - 10 : cx + 10;
+        const anchor = cx > 460 ? "end" : "start";
+        return `
+          <g class="mat-dot cursor-pointer" data-mat-id="${mat.id}">
+            ${isActive ? `<circle cx="${cx}" cy="${cy}" r="12" fill="none" stroke="var(${em.colorVar})" stroke-width="2" opacity="0.65"/>` : ""}
+            <circle cx="${cx}" cy="${cy}" r="${isActive ? 7 : 5.5}" fill="var(${em.colorVar})" stroke="var(--background)" stroke-width="1.5"/>
+            <text x="${tx}" y="${cy + 4}" text-anchor="${anchor}" font-size="12" font-weight="${isActive ? "700" : "500"}" fill="${isActive ? "var(--foreground)" : "var(--muted-foreground)"}">${labelShort}</text>
+          </g>
+        `;
+      }).join("");
+
+      svg.innerHTML = `
+        <rect x="${zx1}" y="${zy1}" width="${zx2 - zx1}" height="${zy2 - zy1}" rx="6" fill="var(--success)" opacity="0.10" stroke="var(--success)" stroke-dasharray="4 3"/>
+        <text x="${zx1 + 8}" y="${zy1 + 16}" font-size="12" fill="var(--success)" font-weight="600">Thin Human-Swing Zone (≤2 mm)</text>
+
+        ${xTicks.map(t => `
+          <line x1="${xLog(t)}" y1="${mt}" x2="${xLog(t)}" y2="${mt + ph}" stroke="var(--border)" stroke-width="0.8"/>
+          <text x="${xLog(t)}" y="${H - 22}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${t}%</text>
+        `).join("")}
+        ${yTicks.map(t => `
+          <line x1="${ml}" y1="${yLog(t)}" x2="${W - mr}" y2="${yLog(t)}" stroke="var(--border)" stroke-width="0.8"/>
+          <text x="${ml - 8}" y="${yLog(t) + 4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${t >= 1000 ? (t/1000)+"G" : t}</text>
+        `).join("")}
+
+        <line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="var(--foreground)" stroke-width="1"/>
+        <line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" stroke="var(--foreground)" stroke-width="1"/>
+
+        <text x="${ml + pw/2}" y="${H - 4}" text-anchor="middle" font-size="12" fill="var(--foreground)" font-weight="500">Elongation at Break (log %, Shock Cushioning →)</text>
+        <text transform="rotate(-90)" x="${-(mt + ph/2)}" y="16" text-anchor="middle" font-size="12" fill="var(--foreground)" font-weight="500">Tensile Strength (MPa)</text>
+        ${dots}
+      `;
+
+      svg.querySelectorAll(".mat-dot").forEach(el => {
+        el.addEventListener("click", () => {
+          state.material = el.getAttribute("data-mat-id");
+          updateAll();
+        });
+      });
+    }
+
+    function renderStressStrain() {
+      const svg = document.getElementById("stressStrainSvg");
+      const W = 640, H = 240, ml = 58, mr = 24, mt = 18, mb = 38;
+      const pw = W - ml - mr, ph = H - mt - mb;
+
+      const x = pct => ml + (Math.min(35, pct) / 35) * pw;
+      const y = mpa => mt + ph - (Math.min(6000, mpa) / 6000) * ph;
+
+      const active = getItem(MATERIALS, state.material);
+      const effActive = active.id === "custom_chem" ? { ...active, ...computeCustomChemProps() } : active;
+
+      const compareIds = [effActive.id, "dragline_silk", "dyneema_sk99", "steel_304"];
+      const uniqueIds = [...new Set(compareIds)];
+
+      const paths = uniqueIds.map(id => {
+        const raw = getItem(MATERIALS, id);
+        const m = id === "custom_chem" ? { ...raw, ...computeCustomChemProps() } : raw;
+        const eBreak = Math.min(35, m.elongationPct);
+        // Smooth nonlinear curve for elastomeric/silk vs crisp linear for rigid fiber
+        let d = `M ${x(0)} ${y(0)}`;
+        const steps = 16;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const strain = eBreak * t;
+          const shape = m.elongationPct > 10 ? (0.45 * t + 0.55 * Math.pow(t, 1.8)) : Math.pow(t, 0.92);
+          d += ` L ${x(strain).toFixed(1)} ${y(m.utsMPa * shape).toFixed(1)}`;
+        }
+        const isSel = id === effActive.id;
+        return `
+          <path d="${d}" fill="none" stroke="var(${m.colorVar})" stroke-width="${isSel ? 3.2 : 1.7}" opacity="${isSel ? 1 : 0.65}" ${isSel ? "" : 'stroke-dasharray="5 3"'}/>
+          <circle cx="${x(eBreak)}" cy="${y(m.utsMPa)}" r="${isSel ? 5 : 3.5}" fill="var(${m.colorVar})"/>
+        `;
+      }).join("");
+
+      const legend = uniqueIds.map((id, i) => {
+        const raw = getItem(MATERIALS, id);
+        const isSel = id === effActive.id;
+        return `
+          <g transform="translate(${ml + 14 + i * 135}, ${mt + 12})">
+            <line x1="0" y1="0" x2="18" y2="0" stroke="var(${raw.colorVar})" stroke-width="${isSel ? 3 : 1.8}"/>
+            <text x="24" y="4" font-size="12" fill="${isSel ? "var(--foreground)" : "var(--muted-foreground)"}" font-weight="${isSel ? "700" : "400"}">${raw.name.split(" ")[0]}</text>
+          </g>
+        `;
+      }).join("");
+
+      svg.innerHTML = `
+        ${[0, 10, 20, 30].map(t => `<line x1="${x(t)}" y1="${mt}" x2="${x(t)}" y2="${mt + ph}" stroke="var(--border)" stroke-width="0.7"/><text x="${x(t)}" y="${H - 20}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${t}%</text>`).join("")}
+        ${[0, 1500, 3000, 4500, 6000].map(t => `<line x1="${ml}" y1="${y(t)}" x2="${W - mr}" y2="${y(t)}" stroke="var(--border)" stroke-width="0.7"/><text x="${ml - 8}" y="${y(t) + 4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${t === 0 ? "0" : (t/1000).toFixed(1)+"G"}</text>`).join("")}
+        <line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="var(--foreground)"/>
+        <line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" stroke="var(--foreground)"/>
+        ${paths}
+        ${legend}
+        <text x="${ml + pw/2}" y="${H - 3}" text-anchor="middle" font-size="12" fill="var(--foreground)">Strain (%)</text>
+        <text transform="rotate(-90)" x="${-(mt + ph/2)}" y="15" text-anchor="middle" font-size="12" fill="var(--foreground)">Stress (MPa)</text>
+      `;
+    }
+
+    function renderChemBench() {
+      const c = state.customChem;
+      document.getElementById("chemRsfVal").textContent = `${c.rsf}% wt`;
+      document.getElementById("chemDaVal").textContent = `${c.da} mg/mL`;
+      document.getElementById("chemChitVal").textContent = `${c.chit.toFixed(1)}%`;
+      document.getElementById("chemBorVal").textContent = `${c.bor} mM`;
+      document.getElementById("chemAceVal").textContent = `${c.ace.toFixed(1)}×`;
+
+      const p = computeCustomChemProps();
+      document.getElementById("chemOutTensile").textContent = `${p.utsMPa} MPa`;
+      document.getElementById("chemOutAdh").textContent = `${p.adhesiveKPa} kPa`;
+      document.getElementById("chemOutCure").textContent = `${p.cureTimeS} s`;
+      document.getElementById("chemOutVisc").textContent = `${p.viscPas} Pa·s ${p.viscPas > 0.9 ? "(Clog!)" : "(OK)"}`;
+    }
+
+    // ==================== RENDER: BOM ====================
+    function renderBOM(m) {
+      const rows = [
+        ["Propulsion", m.prop.name, "1", m.prop.massG, m.prop.costUSD, m.prop.tier],
+        ["Valve / Gate", m.valve.name, "1", m.valve.massG, m.valve.costUSD, m.valve.tier],
+        ["Housing", `${m.house.name} (${state.wallMm.toFixed(1)} mm wall)`, "1", m.housingMassG, m.house.costUSD, m.house.tier],
+        ["Web Material", `${m.mat.name} (2× ${state.lengthM}m charge)`, "2", Math.round(m.payloadMassG), m.lineCostUSD, m.mat.availability],
+        ["Nozzle / Anchor", m.anchor.name, "1", m.anchor.massG, m.anchor.costUSD, m.anchor.tier],
+        ["Electronics", "MCU + 2S LiPo + Hall Palm Trigger + MOSFET", "1", m.electronicsMassG, m.electronicsCostUSD, "Maker"]
+      ];
+
+      document.getElementById("bomTableBody").innerHTML = rows.map(r => `
+        <tr class="hover:bg-[var(--content)]">
+          <td class="px-3 py-2 font-medium whitespace-nowrap">${r[0]}</td>
+          <td class="px-3 py-2 text-[var(--muted-foreground)]">${r[1]}</td>
+          <td class="px-3 py-2 text-right font-mono">${r[2]}</td>
+          <td class="px-3 py-2 text-right font-mono tabular-nums">${r[3]} g</td>
+          <td class="px-3 py-2 text-right font-mono tabular-nums">${fmtMoney(r[4])}</td>
+          <td class="px-3 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] text-xs">${r[5]}</span></td>
+        </tr>
+      `).join("");
+
+      document.getElementById("bomTotalMass").textContent = `${m.totalMassG} g`;
+      document.getElementById("bomTotalCost").textContent = fmtMoney(m.totalCostUSD);
+      document.getElementById("bomPairNote").textContent = `Pair ≈ ${fmtMoney(m.totalCostUSD * 2)}`;
+
+      document.getElementById("fabSpecsList").innerHTML = `
+        <div class="flex justify-between py-1 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Hoop Stress @ ${state.pressureBar} bar</span><span class="font-mono font-semibold">${m.hoopMPa.toFixed(1)} MPa</span></div>
+        <div class="flex justify-between py-1 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Chassis Safety Factor</span><span class="font-mono font-semibold" style="color:${m.hoopSF < 1.5 ? "var(--error)" : m.hoopSF < 2.5 ? "var(--warning)" : "var(--success)"}">${m.hoopSF.toFixed(2)}×</span></div>
+        <div class="flex justify-between py-1 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Line Break Strength</span><span class="font-mono font-semibold">${Math.round(m.breakForceN).toLocaleString()} N (${(m.breakForceN/9.81).toFixed(1)} kgf)</span></div>
+        <div class="flex justify-between py-1 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Elastic Stiffness (k)</span><span class="font-mono font-semibold">${(m.springK/1000).toFixed(1)} kN/m</span></div>
+        <div class="flex justify-between py-1 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Solenoid Power Draw</span><span class="font-mono font-semibold">${m.valve.id === "cam_pin" ? "0 W (Mechanical)" : "~6–12 W peak (40 ms pulse)"}</span></div>
+        <div class="flex justify-between py-1"><span class="text-[var(--muted-foreground)]">Est. Battery Capacity</span><span class="font-mono font-semibold">350 mAh 2S LiPo (&gt;180 shots)</span></div>
+      `;
+    }
+
+    // ==================== PHYSICS SIMULATOR (CANVAS) ====================
+    const simCanvas = document.getElementById("simCanvas");
+    const simCtx = simCanvas.getContext("2d");
+    let simAnimId = null;
+    let simState = {
+      phase: "idle", // idle | flying | latched | swinging | falling | snapped | pulled_out | landed
+      t: 0,
+      projX: 0, projY: 0, projVx: 0, projVy: 0,
+      anchorX: 0, anchorY: 0,
+      riderX: 0, riderY: 0, riderVx: 0, riderVy: 0,
+      ropeLen: 0,
+      peakTension: 0,
+      peakG: 1,
+      currTension: 0,
+      currSpeed: 0,
+      msg: "",
+      trail: [],
+      splats: []
+    };
+
+    function getCssVar(name, fallback) {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fallback;
+    }
+
+    function resizeSimCanvas() {
+      const rect = simCanvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(300, Math.floor(rect.width));
+      const h = w < 520 ? 310 : 390;
+      simCanvas.width = w * dpr;
+      simCanvas.height = h * dpr;
+      simCanvas.style.height = `${h}px`;
+      simCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawSimScene();
+    }
+
+    function resetSim() {
+      if (simAnimId) { cancelAnimationFrame(simAnimId); simAnimId = null; }
+      const badge = document.getElementById("simOverlayBadge");
+      badge.classList.add("hidden");
+      simState = {
+        phase: "idle", t: 0,
+        projX: 0, projY: 0, projVx: 0, projVy: 0,
+        anchorX: 0, anchorY: 0,
+        riderX: 0, riderY: 0, riderVx: 0, riderVy: 0,
+        ropeLen: 0, peakTension: 0, peakG: 1, currTension: 0, currSpeed: 0,
+        msg: "Ready to fire.", trail: [], splats: []
+      };
+      updateTelemetryUI(computeMetrics());
+      drawSimScene();
+    }
+
+    function fireSim() {
+      const m = computeMetrics();
+      if (state.cartridgePct <= 1) {
+        document.getElementById("simLogBox").textContent = "Cartridge empty! Click Reload Cartridge to swap gas/fluid capsule.";
+        return;
+      }
+
+      // Check instant overpressure burst on fire
+      if (m.hoopSF < 1.0) {
+        playSnapSound();
+        setOverlay("HOUSING BURST!", "error");
+        document.getElementById("simLogBox").textContent = `CATASTROPHIC: Thin ${m.house.name} wall (${state.wallMm} mm) yielded at ${state.pressureBar} bar (Hoop ${m.hoopMPa.toFixed(0)} MPa > ${m.house.yieldMPa} MPa).`;
+        return;
+      }
+
+      const costPct = 100 / Math.max(1, m.shotsPerCart);
+      state.cartridgePct = Math.max(0, state.cartridgePct - costPct);
+      playThwipSound(m.mat.isFluid);
+
+      if (simAnimId) cancelAnimationFrame(simAnimId);
+      const badge = document.getElementById("simOverlayBadge");
+      badge.classList.add("hidden");
+
+      const angRad = (state.shotAngleDeg * Math.PI) / 180;
+      const launchV = Math.min(45, m.exitVelMs * 0.48); // scaled for readable real-time canvas viewing
+
+      if (state.simMode === "shot") {
+        simState = {
+          phase: "flying", t: 0,
+          projX: 0, projY: 1.4,
+          projVx: m.exitVelMs * Math.cos(angRad),
+          projVy: m.exitVelMs * Math.sin(angRad),
+          anchorX: 0, anchorY: 0,
+          riderX: 0, riderY: 1.4, riderVx: 0, riderVy: 0,
+          ropeLen: 0, peakTension: 0, peakG: 1, currTension: 0, currSpeed: m.exitVelMs,
+          trail: [{ x: 0, y: 1.4 }], splats: [],
+          targetDist: state.lengthM
+        };
+        logSim(`THWIP! Firing ${m.mat.name} at v₀=${m.exitVelMs.toFixed(1)} m/s (${state.pressureBar} bar). Target distance: ${state.lengthM.toFixed(1)} m.`);
+      } else if (state.simMode === "swing") {
+        // Pendulum drop from upper-left building anchor at (0, H)
+        const L = Math.max(4, Math.min(18, state.lengthM));
+        const theta0 = (62 * Math.PI) / 180;
+        simState = {
+          phase: "swinging", t: 0,
+          anchorX: 0, anchorY: L + 3,
+          riderX: -L * Math.sin(theta0),
+          riderY: (L + 3) - L * Math.cos(theta0),
+          riderVx: 0, riderVy: 0,
+          ropeLen: L,
+          peakTension: 0, peakG: 1, currTension: 0, currSpeed: 0,
+          trail: [], splats: []
+        };
+        logSim(`Swinging ${state.riderMassKg} kg mass on ${L.toFixed(1)} m line (${m.mat.name}, break limit ${Math.round(m.breakForceN)} N)...`);
+      } else {
+        // Free-fall arrest mode
+        const h = state.dropHeightM;
+        simState = {
+          phase: "falling", t: 0,
+          anchorX: 0, anchorY: h + 6,
+          riderX: 0, riderY: h + 6,
+          riderVx: 0, riderVy: 0,
+          ropeLen: h, // falls distance h before line goes taut!
+          peakTension: 0, peakG: 0, currTension: 0, currSpeed: 0,
+          trail: [], splats: []
+        };
+        logSim(`Dropping ${state.riderMassKg} kg mass for ${h} m free-fall onto ${m.mat.name} (${m.mat.elongationPct}% elongation)...`);
+      }
+
+      document.getElementById("telCartridge").textContent = `${Math.round(state.cartridgePct)}%`;
+      let lastTs = performance.now();
+      function step(ts) {
+        const dt = Math.min(0.032, (ts - lastTs) / 1000);
+        lastTs = ts;
+        advancePhysics(dt, m);
+        drawSimScene();
+        updateTelemetryUI(m);
+        if (["flying", "swinging", "falling"].includes(simState.phase)) {
+          simAnimId = requestAnimationFrame(step);
+        } else {
+          simAnimId = null;
+        }
+      }
+      simAnimId = requestAnimationFrame(step);
+    }
+
+    function advancePhysics(dt, m) {
+      const g = 9.81;
+      const sub = 10;
+      const h = dt / sub;
+      simState.t += dt;
+
+      if (simState.phase === "flying") {
+        // Slow-mo factor so users can see fast shots clearly
+        const simH = h * (m.exitVelMs > 80 ? 0.28 : 0.65);
+        for (let i = 0; i < sub; i++) {
+          // Real quadratic drag (stronger for liquid jets)
+          const dragK = m.mat.isFluid ? 0.14 : 0.015;
+          const v = Math.hypot(simState.projVx, simState.projVy);
+          simState.projVx -= dragK * v * simState.projVx * simH;
+          simState.projVy -= (g + dragK * v * simState.projVy) * simH;
+          simState.projX += simState.projVx * simH;
+          simState.projY += simState.projVy * simH;
+
+          // Liquid jet breakup if too far or hit ground
+          if (simState.projY <= 0) {
+            simState.projY = 0;
+            simState.phase = "landed";
+            setOverlay("SHORT / DROOPED", "warn");
+            logSim(`Line hit ground at ${simState.projX.toFixed(1)} m (raise angle or pressure!).`);
+            break;
+          }
+          if (simState.projX >= simState.targetDist) {
+            simState.projX = simState.targetDist;
+            const load = m.staticLoadN;
+            const cured = !m.mat.isFluid || simState.t * 1.4 >= m.mat.cureTimeS * 0.4;
+            if (!cured) {
+              simState.phase = "pulled_out";
+              playSnapSound();
+              setOverlay("UN-CURED SPLAT", "warn");
+              logSim(`Hit target at ${simState.projX.toFixed(1)} m, but liquid hadn't solidified mid-air (cure ${m.mat.cureTimeS}s)!`);
+            } else if (m.anchorHoldN >= load && m.breakForceN >= load) {
+              simState.phase = "latched";
+              simState.currTension = load;
+              simState.peakTension = load;
+              setOverlay("LOCKED & HOLDING", "success");
+              logSim(`SUCCESS! Attached to ${m.surf.name} at ${simState.projX.toFixed(1)} m. Hold limit ${Math.round(m.anchorHoldN)} N vs ${Math.round(load)} N payload.`);
+            } else if (m.anchorHoldN < load) {
+              simState.phase = "pulled_out";
+              playSnapSound();
+              setOverlay("ANCHOR PULL-OUT", "error");
+              logSim(`Reached ${m.surf.name}, but pulled loose! Hold ${Math.round(m.anchorHoldN)} N < target load ${Math.round(load)} N.`);
+            } else {
+              simState.phase = "snapped";
+              playSnapSound();
+              setOverlay("LINE SNAPPED", "error");
+              logSim(`Fiber snapped under ${Math.round(load)} N load (break limit ${Math.round(m.breakForceN)} N)! Increase diameter or choose Dyneema/Zylon.`);
+            }
+            break;
+          }
+        }
+        simState.currSpeed = Math.hypot(simState.projVx, simState.projVy);
+        simState.trail.push({ x: simState.projX, y: simState.projY });
+        if (simState.trail.length > 120) simState.trail.shift();
+      }
+
+      if (simState.phase === "swinging" || simState.phase === "falling") {
+        // Real elastic Kelvin-Voigt cable model!
+        const mass = Math.max(0.1, state.riderMassKg);
+        const k = Math.max(80, Math.min(250000, m.springK)); // clamp tiny stiffness for numerical stability
+        const dampC = 2 * 0.22 * Math.sqrt(k * mass);
+        const airCd = 0.012;
+
+        for (let i = 0; i < sub; i++) {
+          const rx = simState.riderX - simState.anchorX;
+          const ry = simState.riderY - simState.anchorY;
+          const dist = Math.hypot(rx, ry) || 1e-6;
+          const ux = rx / dist, uy = ry / dist;
+          const vRad = simState.riderVx * ux + simState.riderVy * uy;
+
+          let tension = 0;
+          if (dist > simState.ropeLen && simState.phase !== "snapped") {
+            const stretch = dist - simState.ropeLen;
+            tension = Math.max(0, k * stretch + dampC * vRad);
+          }
+
+          simState.currTension = tension;
+          if (tension > simState.peakTension) simState.peakTension = tension;
+          const currG = Math.abs(tension) / (mass * g);
+          if (currG > simState.peakG) simState.peakG = currG;
+
+          // Check dynamic failure!
+          if (tension > m.breakForceN * 1.01) {
+            simState.phase = "snapped";
+            playSnapSound();
+            setOverlay(`SNAPPED @ ${Math.round(tension)} N!`, "error");
+            logSim(`LINE SNAP at ${simState.t.toFixed(2)}s! Peak tension ${Math.round(tension)} N exceeded break limit ${Math.round(m.breakForceN)} N (${simState.peakG.toFixed(1)} G shock).`);
+            break;
+          }
+          if (tension > m.anchorHoldN * 1.01) {
+            simState.phase = "pulled_out";
+            playSnapSound();
+            setOverlay(`PULL-OUT @ ${Math.round(tension)} N!`, "error");
+            logSim(`ANCHOR PULLED OUT of ${m.surf.name}! Tension ${Math.round(tension)} N > hold ${Math.round(m.anchorHoldN)} N.`);
+            break;
+          }
+
+          const ax = (-tension * ux - airCd * simState.riderVx * Math.hypot(simState.riderVx, simState.riderVy)) / mass;
+          const ay = -g + (-tension * uy - airCd * simState.riderVy * Math.hypot(simState.riderVx, simState.riderVy)) / mass;
+
+          simState.riderVx += ax * h;
+          simState.riderVy += ay * h;
+          simState.riderX += simState.riderVx * h;
+          simState.riderY += simState.riderVy * h;
+        }
+        simState.currSpeed = Math.hypot(simState.riderVx, simState.riderVy);
+        simState.trail.push({ x: simState.riderX, y: simState.riderY });
+        if (simState.trail.length > 160) simState.trail.shift();
+
+        // After 5.5s, show verdict nicely
+        if (simState.phase === "swinging" && simState.t > 6.5) {
+          simState.phase = "latched";
+          const gWarn = simState.peakG > 6 ? " (High G — use harness!)" : "";
+          setOverlay(`SWING SURVIVED (${simState.peakG.toFixed(1)} G)`, simState.peakG > 6 ? "warn" : "success");
+          logSim(`HOLD VERIFIED! Peak tension ${Math.round(simState.peakTension)} N (${((simState.peakTension / m.breakForceN) * 100).toFixed(0)}% of break), Peak ${simState.peakG.toFixed(1)} G${gWarn}.`);
+        }
+        if (simState.phase === "falling" && simState.t > 3.6) {
+          simState.phase = "latched";
+          const humanSafe = simState.peakG < 8.5;
+          setOverlay(humanSafe ? `SAFE CATCH (${simState.peakG.toFixed(1)} G)` : `SURVIVED CABLE / ${simState.peakG.toFixed(1)} G SHOCK!`, humanSafe ? "success" : "warn");
+          logSim(`CATCH COMPLETE! ${state.dropHeightM} m drop arrested at ${Math.round(simState.peakTension)} N peak (${simState.peakG.toFixed(1)} G). ${humanSafe ? "Manageable with harness." : "Stiff fiber creates severe G-shock — try Dragline Silk or lower height!"}`);
+        }
+      }
+    }
+
+    function setOverlay(text, tone) {
+      const el = document.getElementById("simOverlayBadge");
+      const tc = toneColors(tone);
+      el.textContent = text;
+      el.style.color = tc.fg;
+      el.style.borderColor = tc.fg;
+      el.style.background = tc.bg;
+      el.classList.remove("hidden");
+    }
+
+    function logSim(txt) {
+      document.getElementById("simLogBox").textContent = txt;
+    }
+
+    function drawSimScene() {
+      const w = simCanvas.clientWidth || 640;
+      const h = parseInt(simCanvas.style.height, 10) || 390;
+      const ctx = simCtx;
+      const m = computeMetrics();
+
+      const fg = getCssVar("--foreground", "#e5e7eb");
+      const muted = getCssVar("--muted-foreground", "#94a3b8");
+      const border = getCssVar("--border", "#334155");
+      const card = getCssVar("--card", "#1e293b");
+      const success = getCssVar("--success", "#22c55e");
+      const warning = getCssVar("--warning", "#f59e0b");
+      const error = getCssVar("--error", "#ef4444");
+      const primary = getCssVar("--primary", "#3b82f6");
+      const matCol = getCssVar(m.mat.colorVar || "--primary", primary);
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle architectural grid
+      ctx.strokeStyle = border;
+      ctx.globalAlpha = 0.25;
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+      for (let gy = 0; gy < h; gy += 40) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+
+      if (state.simMode === "shot") {
+        const groundY = h - 46;
+        const startX = 62;
+        const maxDist = Math.max(4, state.lengthM * 1.15);
+        const pxPerM = (w - 135) / maxDist;
+        const toX = xm => startX + xm * pxPerM;
+        const toY = ym => groundY - ym * pxPerM * 0.72;
+
+        // Ground
+        ctx.fillStyle = card;
+        ctx.fillRect(0, groundY, w, h - groundY);
+        ctx.strokeStyle = border;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(w, groundY); ctx.stroke();
+
+        // Target surface wall
+        const wallX = toX(state.lengthM);
+        ctx.fillStyle = getCssVar(m.surf.colorVar, muted);
+        ctx.globalAlpha = 0.3;
+        ctx.fillRect(wallX, 34, 28, groundY - 34);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(wallX, 34, 28, groundY - 34);
+        ctx.fillStyle = fg;
+        ctx.font = "600 12px monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(`${m.surf.name.toUpperCase()} (${state.lengthM}m)`, wallX + 28, 24);
+
+        // Launcher stick figure wrist
+        ctx.fillStyle = primary;
+        ctx.beginPath(); ctx.arc(startX, toY(1.4), 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = muted;
+        ctx.font = "12px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("WRIST", startX, groundY + 18);
+
+        // Distance ticks
+        const stepM = state.lengthM <= 3 ? 0.5 : state.lengthM <= 10 ? 2 : 5;
+        for (let dm = 0; dm <= state.lengthM; dm += stepM) {
+          ctx.fillStyle = muted;
+          ctx.fillText(`${dm}m`, toX(dm), groundY + 34);
+        }
+
+        // Trajectory line + trail
+        if (simState.trail.length > 1) {
+          const isFailed = simState.phase === "snapped" || simState.phase === "pulled_out";
+          ctx.strokeStyle = isFailed ? error : matCol;
+          ctx.lineWidth = Math.max(2, Math.min(5, state.diameterMm * 1.4));
+          ctx.beginPath();
+          simState.trail.forEach((p, idx) => {
+            if (idx === 0) ctx.moveTo(toX(p.x), toY(p.y));
+            else ctx.lineTo(toX(p.x), toY(p.y));
+          });
+          ctx.stroke();
+
+          // Anchor/projectile tip
+          const last = simState.trail[simState.trail.length - 1];
+          ctx.fillStyle = isFailed ? error : success;
+          ctx.beginPath(); ctx.arc(toX(last.x), toY(last.y), 6, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // Aim preview dotted arc
+          const ang = (state.shotAngleDeg * Math.PI) / 180;
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = muted;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(startX, toY(1.4));
+          ctx.lineTo(startX + Math.cos(ang) * 90, toY(1.4) - Math.sin(ang) * 90);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      } else {
+        // Pendulum Swing / Drop Arrest View
+        const cx = w / 2;
+        const topY = 48;
+        const scaleM = state.simMode === "drop" ? Math.max(8, state.dropHeightM * 1.55) : Math.max(10, state.lengthM * 1.48);
+        const pxPerM = (h - 90) / scaleM;
+        const aX = cx;
+        const aY = topY;
+
+        // Building overhead beam
+        ctx.fillStyle = card;
+        ctx.fillRect(cx - 120, 12, 240, 32);
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cx - 120, 12, 240, 32);
+        ctx.fillStyle = fg;
+        ctx.font = "600 12px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`ANCHOR: ${m.surf.name.toUpperCase()} (${Math.round(m.anchorHoldN)} N MAX)`, cx, 32);
+
+        const toPx = (x, y) => {
+          const baseAnchorY = state.simMode === "drop" ? state.dropHeightM + 6 : Math.max(4, Math.min(18, state.lengthM)) + 3;
+          return { x: aX + x * pxPerM, y: aY + (baseAnchorY - y) * pxPerM };
+        };
+
+        // Default resting positions when idle
+        let rx = 0, ry = 0;
+        if (simState.phase === "idle") {
+          if (state.simMode === "swing") {
+            const L = Math.max(4, Math.min(18, state.lengthM));
+            const th = (62 * Math.PI) / 180;
+            rx = -L * Math.sin(th);
+            ry = (L + 3) - L * Math.cos(th);
+          } else {
+            rx = 0;
+            ry = state.dropHeightM + 6;
+          }
+        } else {
+          rx = simState.riderX;
+          ry = simState.riderY;
+        }
+
+        const pRider = toPx(rx, ry);
+
+        // Trail
+        if (simState.trail.length > 1) {
+          ctx.strokeStyle = muted;
+          ctx.globalAlpha = 0.4;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          simState.trail.forEach((pt, idx) => {
+            const q = toPx(pt.x, pt.y);
+            if (idx === 0) ctx.moveTo(q.x, q.y);
+            else ctx.lineTo(q.x, q.y);
+          });
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        // Rope colored by real-time stress utilization!
+        if (simState.phase !== "snapped" && simState.phase !== "pulled_out") {
+          const util = Math.min(1.2, simState.currTension / Math.max(1, m.breakForceN));
+          ctx.strokeStyle = util > 0.85 ? error : util > 0.55 ? warning : matCol;
+          ctx.lineWidth = Math.max(2, Math.min(5, state.diameterMm * 1.6));
+          ctx.beginPath();
+          ctx.moveTo(aX, aY);
+          ctx.lineTo(pRider.x, pRider.y);
+          ctx.stroke();
+        } else {
+          // Broken dangling cord hint
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = error;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(aX, aY);
+          ctx.lineTo((aX + pRider.x) / 2, (aY + pRider.y) / 2 - 18);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Anchor dot
+        ctx.fillStyle = simState.phase === "pulled_out" ? error : success;
+        ctx.beginPath(); ctx.arc(aX, aY, 5.5, 0, Math.PI * 2); ctx.fill();
+
+        // Rider Mass + label
+        ctx.fillStyle = primary;
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(pRider.x, pRider.y, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = fg;
+        ctx.font = "600 12px monospace";
+        ctx.fillText(`${state.riderMassKg} kg`, pRider.x, pRider.y + 28);
+
+        // Live tension vector arrow
+        if (simState.currTension > 10 && simState.phase !== "snapped") {
+          const dx = aX - pRider.x, dy = aY - pRider.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const len = Math.min(70, Math.max(16, (simState.currTension / Math.max(200, m.breakForceN)) * 75));
+          ctx.strokeStyle = error;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(pRider.x, pRider.y);
+          ctx.lineTo(pRider.x + (dx / dist) * len, pRider.y + (dy / dist) * len);
+          ctx.stroke();
+        }
+
+        // Drop height guide for Drop mode
+        if (state.simMode === "drop") {
+          const catchPx = toPx(0, 6);
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = warning;
+          ctx.beginPath(); ctx.moveTo(cx - 110, catchPx.y); ctx.lineTo(cx + 110, catchPx.y); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = warning;
+          ctx.textAlign = "left";
+          ctx.fillText(`Catch @ -${state.dropHeightM} m`, cx + 116, catchPx.y + 4);
+        }
+      }
+    }
+
+    function updateTelemetryUI(m) {
+      document.getElementById("telSpeed").textContent = `${simState.currSpeed.toFixed(1)} m/s`;
+      document.getElementById("telTension").textContent = `${Math.round(simState.currTension).toLocaleString()} N`;
+      const pct = Math.min(999, (simState.currTension / Math.max(1, m.breakForceN)) * 100);
+      const stEl = document.getElementById("telStress");
+      stEl.textContent = `${pct.toFixed(0)}%`;
+      stEl.style.color = pct >= 100 ? "var(--error)" : pct >= 70 ? "var(--warning)" : "var(--success)";
+
+      const gEl = document.getElementById("telGForce");
+      gEl.textContent = `${simState.peakG.toFixed(1)} G`;
+      gEl.style.color = simState.peakG > 8 ? "var(--error)" : simState.peakG > 5 ? "var(--warning)" : "var(--foreground)";
+
+      const diamPadCm = 2 * Math.sqrt(m.padAreaCm2Needed / Math.PI);
+      document.getElementById("telPadArea").textContent = `${m.padAreaCm2Needed.toFixed(1)} cm² (Ø ${diamPadCm.toFixed(1)} cm)`;
+      document.getElementById("telCartridge").textContent = `${Math.round(state.cartridgePct)}%`;
+      document.getElementById("recoilNote").textContent = `Nozzle Recoil: ${m.recoilN.toFixed(1)} N (${(m.recoilN / 9.81).toFixed(2)} kgf)`;
+    }
+
+    // ==================== MAIN UPDATE LOOP ====================
+    function updateAll() {
+      const m = computeMetrics();
+
+      // Badge & KPIs
+      const badge = document.getElementById("statusBadge");
+      const tc = toneColors(m.verdict.tone);
+      badge.textContent = m.verdict.label;
+      badge.style.color = tc.fg;
+      badge.style.background = tc.bg;
+      badge.style.border = `1px solid ${tc.fg}`;
+
+      document.getElementById("kpiBreakLoad").textContent = `${Math.round(m.breakForceN).toLocaleString()} N`;
+      document.getElementById("kpiSwingLoad").textContent = `${Math.round(m.swingPeakN).toLocaleString()} N`;
+      document.getElementById("kpiVelocity").textContent = `${m.exitVelMs.toFixed(0)} m/s`;
+      document.getElementById("kpiMass").textContent = `${m.totalMassG} g`;
+      document.getElementById("kpiShots").textContent = `${m.shotsPerCart} shots`;
+      document.getElementById("kpiCost").textContent = fmtMoney(m.totalCostUSD);
+
+      // Diagnostic chips
+      const chips = document.getElementById("diagChips");
+      if (m.issues.length === 0) {
+        chips.innerHTML = `<span class="text-xs px-2.5 py-0.5 rounded-full font-medium" style="color:var(--success);background:color-mix(in srgb,var(--success) 14%,transparent);border:1px solid var(--success);">All nominal — ready for virtual fire test</span>`;
+      } else {
+        chips.innerHTML = m.issues.map(is => {
+          const c = toneColors(is.level === "error" ? "error" : "warn");
+          return `<span class="text-xs px-2.5 py-0.5 rounded-full font-medium" style="color:${c.fg};background:${c.bg};border:1px solid ${c.fg};">${is.text}</span>`;
+        }).join("");
+      }
+
+      // Sync sliders text
+      document.getElementById("valDiameter").textContent = `${state.diameterMm.toFixed(1)} mm (A=${m.areaMm2.toFixed(2)} mm²)`;
+      document.getElementById("valPressure").textContent = `${state.pressureBar} bar (${Math.round(state.pressureBar * 14.504)} psi)`;
+      document.getElementById("valLength").textContent = `${state.lengthM.toFixed(1)} m`;
+      document.getElementById("valRiderMass").textContent = `${state.riderMassKg < 5 ? state.riderMassKg.toFixed(2) : Math.round(state.riderMassKg)} kg`;
+      document.getElementById("valWall").textContent = `${state.wallMm.toFixed(1)} mm`;
+      document.getElementById("valSurfaceNote").textContent = m.surf.name;
+
+      // Blueprint progress bars
+      const hoopPct = Math.min(100, (m.hoopSF / 5) * 100);
+      document.getElementById("bpHoopVal").textContent = `${m.hoopSF.toFixed(1)}×`;
+      document.getElementById("bpHoopBar").style.width = `${hoopPct}%`;
+      document.getElementById("bpHoopBar").style.background = m.hoopSF < 1.5 ? "var(--error)" : m.hoopSF < 2.5 ? "var(--warning)" : "var(--success)";
+
+      const linePct = Math.min(100, (m.lineSF / 4) * 100);
+      document.getElementById("bpLineVal").textContent = `${m.lineSF.toFixed(2)}×`;
+      document.getElementById("bpLineBar").style.width = `${linePct}%`;
+      document.getElementById("bpLineBar").style.background = m.lineSF < 1 ? "var(--error)" : m.lineSF < 1.8 ? "var(--warning)" : "var(--success)";
+
+      const ancPct = Math.min(100, (m.anchorSF / 3) * 100);
+      document.getElementById("bpAnchorVal").textContent = `${Math.round(m.anchorHoldN)} N`;
+      document.getElementById("bpAnchorBar").style.width = `${ancPct}%`;
+      document.getElementById("bpAnchorBar").style.background = m.anchorSF < 1 ? "var(--error)" : m.anchorSF < 1.3 ? "var(--warning)" : "var(--success)";
+
+      // Realism insight
+      document.getElementById("realismScore").textContent = m.verdict.trl;
+      document.getElementById("realityInsight").textContent = m.mat.isFluid
+        ? `True liquid-spinning chemistry (${m.mat.name})! On Earth, instant mid-air curing works best up to ~0.1–3 m for lifting light objects. To swing a ${state.riderMassKg} kg human strictly by chemical stickiness on ${m.surf.name} takes ~${m.padAreaCm2Needed.toFixed(1)} cm² of cured pad area (Ø ${(2*Math.sqrt(m.padAreaCm2Needed/Math.PI)).toFixed(1)} cm)!`
+        : `Pre-spun micro-spool tether (${m.mat.name})! This is how real engineers (e.g. Hacksmith/JLaservideo builds) actually hold human weight on Earth. At Ø ${state.diameterMm.toFixed(1)} mm it holds ${Math.round(m.breakForceN).toLocaleString()} N (${(m.breakForceN/9.81).toFixed(0)} kgf). Note the ${state.dropHeightM} m drop shock would hit ~${m.fallPeakG.toFixed(1)} G due to ${m.mat.elongationPct}% elongation — add a wrist/harness shock absorber!`;
+
+      // Active material dossier
+      document.getElementById("activeMatDossier").innerHTML = `
+        <div class="font-semibold text-[var(--foreground)] text-sm">${m.mat.name}</div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">${m.mat.summary}</p>
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)]">
+          <div><span class="text-[var(--muted-foreground)]">UTS:</span> <span class="font-mono font-semibold">${m.mat.utsMPa} MPa</span></div>
+          <div><span class="text-[var(--muted-foreground)]">Modulus (E):</span> <span class="font-mono font-semibold">${m.mat.modulusGPa} GPa</span></div>
+          <div><span class="text-[var(--muted-foreground)]">Density:</span> <span class="font-mono font-semibold">${m.mat.density} g/cm³</span></div>
+          <div><span class="text-[var(--muted-foreground)]">Elongation:</span> <span class="font-mono font-semibold">${m.mat.elongationPct}%</span></div>
+          <div><span class="text-[var(--muted-foreground)]">Cost / m:</span> <span class="font-mono font-semibold">${fmtMoney(m.mat.costPerMeterUSD)}</span></div>
+          <div><span class="text-[var(--muted-foreground)]">Type:</span> <span class="font-mono font-semibold">${m.mat.isFluid ? "Liquid Polymer" : "Pre-Spun Fiber"}</span></div>
+        </div>
+      `;
+
+      renderBlueprint(m);
+      renderSubsystemPickers(m);
+      renderAshbyChart();
+      renderStressStrain();
+      renderChemBench();
+      renderBOM(m);
+      updateTelemetryUI(m);
+      drawSimScene();
+    }
+
+    // ==================== EVENT WIRING ====================
+    function bindSlider(id, key, isFloat = true) {
+      document.getElementById(id).addEventListener("input", (e) => {
+        state[key] = isFloat ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
+        updateAll();
+      });
+    }
+    bindSlider("slDiameter", "diameterMm");
+    bindSlider("slPressure", "pressureBar", false);
+    bindSlider("slLength", "lengthM");
+    bindSlider("slRiderMass", "riderMassKg");
+    bindSlider("slWall", "wallMm");
+
+    document.getElementById("slDropHeight").addEventListener("input", (e) => {
+      state.dropHeightM = parseInt(e.target.value, 10);
+      document.getElementById("valDropHeight").textContent = `${state.dropHeightM} m`;
+      updateAll();
+    });
+    document.getElementById("slAngle").addEventListener("input", (e) => {
+      state.shotAngleDeg = parseInt(e.target.value, 10);
+      document.getElementById("valAngle").textContent = `${state.shotAngleDeg}°`;
+      drawSimScene();
+    });
+
+    document.getElementById("surfaceSelect").addEventListener("change", (e) => {
+      state.surface = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("presetSelect").addEventListener("change", (e) => {
+      const p = PRESETS[e.target.value];
+      if (!p) return;
+      Object.assign(state, p);
+      state.cartridgePct = 100;
+      document.getElementById("slDiameter").value = state.diameterMm;
+      document.getElementById("slPressure").value = state.pressureBar;
+      document.getElementById("slLength").value = state.lengthM;
+      document.getElementById("slRiderMass").value = state.riderMassKg;
+      document.getElementById("slWall").value = state.wallMm;
+      document.getElementById("surfaceSelect").value = state.surface;
+      resetSim();
+      updateAll();
+    });
+
+    document.getElementById("currencyToggle").addEventListener("click", () => {
+      state.currency = state.currency === "USD" ? "INR" : "USD";
+      updateAll();
+    });
+
+    document.getElementById("audioToggle").addEventListener("click", (e) => {
+      state.audioOn = !state.audioOn;
+      e.target.textContent = `SFX: ${state.audioOn ? "On" : "Off"}`;
+    });
+
+    // Blueprint view modes
+    document.getElementById("viewCutaway").addEventListener("click", () => {
+      state.viewMode = "cutaway";
+      document.getElementById("viewCutaway").className = "text-xs px-2.5 py-1 rounded-md border border-[var(--border)] font-medium cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]";
+      document.getElementById("viewExploded").className = "text-xs px-2.5 py-1 rounded-md border border-[var(--border)] font-medium cursor-pointer bg-[var(--content)] text-[var(--foreground)]";
+      renderBlueprint(computeMetrics());
+    });
+    document.getElementById("viewExploded").addEventListener("click", () => {
+      state.viewMode = "exploded";
+      document.getElementById("viewExploded").className = "text-xs px-2.5 py-1 rounded-md border border-[var(--border)] font-medium cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]";
+      document.getElementById("viewCutaway").className = "text-xs px-2.5 py-1 rounded-md border border-[var(--border)] font-medium cursor-pointer bg-[var(--content)] text-[var(--foreground)]";
+      renderBlueprint(computeMetrics());
+    });
+
+    // Tabs
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.getAttribute("data-tab") === tabName;
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+        btn.classList.toggle("text-[var(--foreground)]", active);
+        btn.classList.toggle("text-[var(--muted-foreground)]", !active);
+        btn.classList.toggle("font-semibold", active);
+      });
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+      if (tabName === "simulator") {
+        setTimeout(resizeSimCanvas, 10);
+      }
+    }
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+    });
+
+    document.getElementById("quickThwipBtn").addEventListener("click", () => {
+      switchTab("simulator");
+      setTimeout(fireSim, 80);
+    });
+
+    // Sim mode switch
+    document.querySelectorAll(".sim-mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.simMode = btn.getAttribute("data-sim-mode");
+        document.querySelectorAll(".sim-mode-btn").forEach(b => {
+          const on = b === btn;
+          b.className = on
+            ? "sim-mode-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]"
+            : "sim-mode-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium cursor-pointer bg-[var(--content)] text-[var(--foreground)]";
+        });
+        document.getElementById("dropHeightControl").classList.toggle("hidden", state.simMode !== "drop");
+        document.getElementById("dropHeightControl").classList.toggle("flex", state.simMode === "drop");
+        document.getElementById("shotAngleControl").classList.toggle("hidden", state.simMode !== "shot");
+        resetSim();
+      });
+    });
+
+    document.getElementById("simFireBtn").addEventListener("click", fireSim);
+    document.getElementById("simResetBtn").addEventListener("click", resetSim);
+    document.getElementById("simRefillBtn").addEventListener("click", () => {
+      state.cartridgePct = 100;
+      document.getElementById("telCartridge").textContent = "100%";
+      logSim("New gas & line/fluid cartridge seated.");
+    });
+
+    // Palm double-tap trigger simulation (real Spidey safety mechanism!)
+    document.getElementById("palmTapBtn").addEventListener("click", () => {
+      const now = performance.now();
+      if (now - state.lastTapTime < 550) {
+        state.palmTaps = 0;
+        document.getElementById("palmTapStatus").textContent = "DOUBLE-TAP! THWIP FIRED";
+        fireSim();
+      } else {
+        state.palmTaps = 1;
+        state.lastTapTime = now;
+        document.getElementById("palmTapStatus").textContent = "Tap again within 0.5s (1/2 taps)";
+        setTimeout(() => {
+          if (performance.now() - state.lastTapTime >= 550) {
+            state.palmTaps = 0;
+            document.getElementById("palmTapStatus").textContent = "Safety Engaged (0/2 taps)";
+          }
+        }, 580);
+      }
+    });
+
+    // Spacebar fires when simulator tab visible
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && !document.getElementById("tab-simulator").classList.contains("hidden") && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") {
+        e.preventDefault();
+        fireSim();
+      }
+    });
+
+    // Chemistry sliders
+    const chemMap = [
+      ["chemRsf", "rsf", false], ["chemDa", "da", true], ["chemChit", "chit", true],
+      ["chemBor", "bor", false], ["chemAce", "ace", true]
+    ];
+    chemMap.forEach(([id, key, flt]) => {
+      document.getElementById(id).addEventListener("input", (e) => {
+        state.customChem[key] = flt ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
+        renderChemBench();
+        if (state.material === "custom_chem") updateAll();
+      });
+    });
+
+    document.getElementById("applyChemBtn").addEventListener("click", () => {
+      state.material = "custom_chem";
+      state.anchor = "coaxial_nozzle";
+      if (state.lengthM > 3) { state.lengthM = 1.5; document.getElementById("slLength").value = 1.5; }
+      if (state.riderMassKg > 5) { state.riderMassKg = 0.25; document.getElementById("slRiderMass").value = 0.25; }
+      updateAll();
+      const btn = document.getElementById("applyChemBtn");
+      btn.textContent = "Loaded into Shooter!";
+      setTimeout(() => { btn.textContent = "Load Custom Lab Mix into Shooter"; }, 1400);
+    });
+
+    // BOM export buttons
+    document.getElementById("copyBomBtn").addEventListener("click", async () => {
+      const m = computeMetrics();
+      const md = [
+        `# ARACHNID-1 Web Shooter Build Specification`,
+        `- Verdict: **${m.verdict.label}** (${m.verdict.trl})`,
+        `- Total Mass (single wrist): **${m.totalMassG} g**`,
+        `- Est. Cost: **${fmtMoney(m.totalCostUSD)}** (pair ≈ ${fmtMoney(m.totalCostUSD * 2)})`,
+        ``,
+        `| Subsystem | Component | Mass | Cost |`,
+        `|---|---|---:|---:|`,
+        `| Propulsion | ${m.prop.name} | ${m.prop.massG} g | ${fmtMoney(m.prop.costUSD)} |`,
+        `| Valve | ${m.valve.name} | ${m.valve.massG} g | ${fmtMoney(m.valve.costUSD)} |`,
+        `| Housing | ${m.house.name} (${state.wallMm} mm) | ${m.housingMassG} g | ${fmtMoney(m.house.costUSD)} |`,
+        `| Material | ${m.mat.name} (Ø ${state.diameterMm} mm × ${state.lengthM} m) | ${Math.round(m.payloadMassG)} g | ${fmtMoney(m.lineCostUSD)} |`,
+        `| Anchor | ${m.anchor.name} | ${m.anchor.massG} g | ${fmtMoney(m.anchor.costUSD)} |`,
+        `| Electronics | MCU + 2S LiPo + Hall Trigger | ${m.electronicsMassG} g | ${fmtMoney(m.electronicsCostUSD)} |`
+      ].join("\n");
+      try {
+        await navigator.clipboard.writeText(md);
+        const btn = document.getElementById("copyBomBtn");
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Copy Markdown"; }, 1500);
+      } catch {
+        // Fallback silently
+      }
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const m = computeMetrics();
+      const blob = new Blob([JSON.stringify({ config: state, computed: {
+        breakForceN: +m.breakForceN.toFixed(1),
+        swingPeakN: +m.swingPeakN.toFixed(1),
+        exitVelMs: +m.exitVelMs.toFixed(1),
+        hoopSF: +m.hoopSF.toFixed(2),
+        totalMassG: m.totalMassG,
+        totalCostUSD: +m.totalCostUSD.toFixed(2),
+        verdict: m.verdict.label
+      }}, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `arachnid-1-${state.material}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // ==================== BIO-ORGANIC (BITE, GENE & HORMONE) LAB ====================
+    const bioState = {
+      vector: "wild_bite",
+      gene: "masp2",
+      hormone: "adrenaline",
+      diamMm: 1.6,
+      lenM: 15,
+      shotsPerDay: 12
+    };
+
+    const BIO_VECTORS = {
+      wild_bite: {
+        name: "Wild Spider Bite", badge: "MYTH / SCI-FI", tone: "error",
+        note: "Real spider venom contains neurotoxins/cytotoxins — zero DNA-rewriting machinery. It cannot insert silk genes or grow a forearm gland."
+      },
+      crispr_aav: {
+        name: "AAV / CRISPR Concept", badge: "THEORETICAL (0–5%)", tone: "warn",
+        note: "Closest real-world equivalent to 'a bite that changes DNA': viral vectors deliver genes, but cannot spontaneously build a brand-new complex spinneret organ inside a wrist."
+      },
+      silkworm: {
+        name: "Transgenic Silkworm", badge: "REAL ON EARTH", tone: "success",
+        note: "Published science! Labs splice spider MaSp genes into Bombyx mori silkworms so caterpillars spin stronger spider-hybrid silk cocoons."
+      },
+      yeast_ferm: {
+        name: "Yeast / E. coli Vat", badge: "REAL ON EARTH", tone: "success",
+        note: "How companies like Spiber & Bolt Threads actually brew liquid spidroin proteins today — no spider farms needed! Load purified dope into Tab 1."
+      },
+      goat_milk: {
+        name: "BioSteel Goat Milk", badge: "REAL ON EARTH", tone: "success",
+        note: "Classic Nexia/Utah State research: mammary glands express soluble spider-silk protein into milk, harvested & wet-spun into fiber."
+      }
+    };
+
+    const BIO_GENES = {
+      masp1: { name: "MaSp1", utsMPa: 1200, elongPct: 22, modulusGPa: 11, note: "Poly-alanine β-sheet crystals give dragline silk high strength and crisp load hold." },
+      masp2: { name: "MaSp2", utsMPa: 1100, elongPct: 30, modulusGPa: 8, note: "Proline-rich flexible coils act like molecular springs — cushions drops & swings!" },
+      darwins_bark: { name: "CaSp (Darwin's Bark)", utsMPa: 1650, elongPct: 35, modulusGPa: 12, note: "Strongest known natural biological fiber on Earth (350+ MJ/m³ toughness — 10× Kevlar!)." },
+      acsp1: { name: "AcSp1", utsMPa: 600, elongPct: 40, modulusGPa: 4, note: "Aciniform wrapping silk used to bind prey — softer and super tough." }
+    };
+
+    const BIO_HORMONES = {
+      adrenaline: { name: "Epinephrine (Adrenaline)", note: "Fast fight-or-flight spike! Could theoretically trigger smooth-muscle squeeze, though bad for calm precision aiming." },
+      ach: { name: "Acetylcholine (Flexor)", note: "Exact neurotransmitter that moves human wrist muscles! Double-curl gesture squeezes gland via neural reflex." },
+      igf1: { name: "IGF-1 / Androgen Loop", note: "Long-term anabolic signaling needed to rebuild massive silk protein mass between web-slinging sessions." },
+      tet_on: { name: "Tet-On Gene Switch", note: "Real lab safety tool: small pill turns gene transcription ON/OFF — prevents runaway clogged glands." }
+    };
+
+    function renderBioLab() {
+      const vec = BIO_VECTORS[bioState.vector];
+      const gene = BIO_GENES[bioState.gene];
+      const horm = BIO_HORMONES[bioState.hormone];
+
+      const badge = document.getElementById("bioRealismBadge");
+      const tc = toneColors(vec.tone);
+      badge.textContent = vec.badge;
+      badge.style.color = tc.fg;
+      badge.style.borderColor = tc.fg;
+      badge.style.background = tc.bg;
+
+      document.getElementById("bioVectorNote").textContent = vec.note;
+      document.getElementById("bioGeneNote").textContent = gene.note;
+      document.getElementById("bioHormoneNote").textContent = horm.note;
+
+      document.getElementById("bioDiamVal").textContent = `${bioState.diamMm.toFixed(1)} mm`;
+      document.getElementById("bioLenVal").textContent = `${bioState.lenM} m`;
+      document.getElementById("bioShotsVal").textContent = `${bioState.shotsPerDay} / day`;
+
+      // Real exact physics + metabolic protein math!
+      const areaM2 = Math.PI * ((bioState.diamMm / 1000) / 2) ** 2;
+      const volM3 = areaM2 * bioState.lenM;
+      const proteinKg = volM3 * 1300; // real spider silk density 1.3 g/cm3
+      const proteinG = proteinKg * 1000;
+      const dailyProtG = proteinG * bioState.shotsPerDay;
+      // Raw protein = 4 kcal/g; cellular synthesis ATP + folding + pH pumping ≈ 2.6× overhead!
+      const dailyKcal = dailyProtG * 4 * 2.6;
+      const eggsEq = dailyProtG / 6.3; // ~6.3 g protein per large egg
+      // Human liver/ribosome rapid max burst in a specialized organ (~20 g/hr optimistic!)
+      const refillHr = proteinG / 18;
+
+      const breakN = gene.utsMPa * 1e6 * areaM2 * 0.90;
+      const swingN = state.riderMassKg * 9.81 * (3 - 2 * Math.cos(65 * Math.PI / 180));
+
+      document.getElementById("bioProteinShot").textContent = `${proteinG.toFixed(1)} g`;
+      document.getElementById("bioKcalDay").textContent = `${Math.round(dailyKcal).toLocaleString()} kcal`;
+      document.getElementById("bioFoodEq").textContent = `${Math.round(eggsEq)} eggs/d`;
+      document.getElementById("bioRefillHr").textContent = `${refillHr < 1 ? (refillHr * 60).toFixed(0) + " min" : refillHr.toFixed(1) + " hr"}`;
+
+      const brkEl = document.getElementById("bioBreakOut");
+      brkEl.textContent = `${Math.round(breakN).toLocaleString()} N (${(breakN / 9.81).toFixed(0)} kgf)`;
+      brkEl.style.color = breakN >= swingN ? "var(--success)" : "var(--error)";
+      document.getElementById("bioSwingOut").textContent = `${Math.round(swingN).toLocaleString()} N @ ${Math.round(state.riderMassKg)} kg`;
+      document.getElementById("bioDailyProtOut").textContent = `${Math.round(dailyProtG).toLocaleString()} g protein (${(dailyProtG / 60).toFixed(1)}× RDA)`;
+
+      // Reality cards
+      const cards = [
+        { title: "DNA Rewrite by Bite?", status: bioState.vector === "wild_bite" ? "No (0%)" : vec.tone === "success" ? "Lab Host Only" : "Not Yet", tone: vec.tone,
+          body: "Spider venom degrades tissue/nerves; it holds no gene-integration engine. Real spider genes are engineered into yeast or silkworms." },
+        { title: "Can Wrist Muscles Shoot It?", status: "Low Pressure (~0.2 bar)", tone: "error",
+          body: "Spiders pull silk out with legs or gravity, NOT projectile jets. Even muscles produce ~0.2–0.5 bar — vs ~45+ bar needed to shoot 15 m!" },
+        { title: "Liquid → Solid Chemistry", status: "Real! pH 7.6 → 5.7", tone: "success",
+          body: "Spidroin stays liquid in neutral salt dope, then snaps into ultra-strong β-sheet crystals when acidified + sheared through a narrow duct." },
+        { title: "Daily Food Bottleneck", status: dailyProtG > 250 ? "Extreme (~Starving!)" : dailyProtG > 90 ? "Heavy Athlete Diet" : "Feasible", tone: dailyProtG > 250 ? "error" : dailyProtG > 90 ? "warn" : "success",
+          body: `${bioState.shotsPerDay} swings at Ø ${bioState.diamMm.toFixed(1)} mm burns ${Math.round(dailyProtG)} g pure protein (~${Math.round(dailyKcal).toLocaleString()} extra kcal/day).` }
+      ];
+      document.getElementById("bioRealityCards").innerHTML = cards.map(c => {
+        const col = toneColors(c.tone);
+        return `
+          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-[var(--foreground)]">${c.title}</span>
+              <span class="text-xs font-mono px-1.5 py-0.5 rounded" style="color:${col.fg};background:${col.bg};">${c.status}</span>
+            </div>
+            <p class="text-[var(--muted-foreground)] leading-snug">${c.body}</p>
+          </div>
+        `;
+      }).join("");
+
+      // Draw Forearm Organic Silk-Gland Anatomy SVG
+      const svg = document.getElementById("bioAnatomySvg");
+      const glandCol = vec.tone === "success" ? "var(--success)" : vec.tone === "warn" ? "var(--warning)" : "var(--error)";
+      svg.innerHTML = `
+        <defs>
+          <pattern id="bioGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M24 0H0V24" fill="none" stroke="var(--border)" stroke-width="0.6" opacity="0.45"/>
+          </pattern>
+        </defs>
+        <rect width="740" height="275" fill="url(#bioGrid)"/>
+
+        <!-- Forearm contour -->
+        <path d="M 30 98 L 490 108 C 538 110 580 120 605 142 C 620 156 610 184 584 190 L 502 194 L 30 212 Z"
+              fill="var(--secondary)" opacity="0.55" stroke="var(--border)" stroke-width="1.8"/>
+
+        <!-- Bone hint (radius/ulna) -->
+        <path d="M 42 132 L 505 138" stroke="var(--foreground)" stroke-width="8" stroke-linecap="round" opacity="0.16"/>
+        <path d="M 42 178 L 505 170" stroke="var(--foreground)" stroke-width="6" stroke-linecap="round" opacity="0.12"/>
+
+        <!-- Silk Gland Tail (Protein Synthesis Zone) -->
+        <path d="M 105 152 C 130 124 155 178 182 150 C 200 132 220 148 242 150"
+              fill="none" stroke="${glandCol}" stroke-width="9" stroke-linecap="round" opacity="0.72"/>
+        <!-- Gland Ampulla Sac (pH 7.6 liquid spidroin dope) -->
+        <ellipse cx="298" cy="152" rx="64" ry="28" fill="${glandCol}" opacity="0.28" stroke="${glandCol}" stroke-width="2.2"/>
+        <text x="298" y="156" text-anchor="middle" font-size="12" font-family="monospace" font-weight="700" fill="var(--foreground)">${gene.name} (pH 7.6)</text>
+
+        <!-- S-Shaped Spinning Duct (pH drop 7.6 -> 5.7 + Ion Shear Alignment!) -->
+        <path d="M 362 152 C 402 152 406 126 436 128 C 464 130 462 164 494 162 C 516 160 532 152 558 152"
+              fill="none" stroke="var(--chart-4)" stroke-width="7" stroke-linecap="round"/>
+
+        <!-- Forearm Muscle Squeeze Ring (Hormone-triggered) -->
+        <rect x="268" y="114" width="60" height="76" rx="12" fill="none" stroke="var(--primary)" stroke-width="2" stroke-dasharray="5 3"/>
+
+        <!-- Dermal Spinneret Nozzle + Fired Silk Strand -->
+        <circle cx="562" cy="152" r="8" fill="var(--card)" stroke="var(--foreground)" stroke-width="2"/>
+        <line x1="570" y1="152" x2="720" y2="152" stroke="var(--success)" stroke-width="${Math.max(2, bioState.diamMm * 1.8)}" stroke-dasharray="0"/>
+        <text x="646" y="138" text-anchor="middle" font-size="12" font-family="monospace" fill="var(--foreground)">Ø ${bioState.diamMm.toFixed(1)} mm silk</text>
+
+        <!-- Labels -->
+        <line x1="158" y1="142" x2="132" y2="62" stroke="var(--muted-foreground)" stroke-width="1"/>
+        <text x="128" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">Tail: Gene Synthesis</text>
+        <text x="128" y="57" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Ribosomes make ${gene.name}</text>
+
+        <line x1="298" y1="114" x2="298" y2="62" stroke="var(--primary)" stroke-width="1"/>
+        <text x="298" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">Hormone Trigger Ring</text>
+        <text x="298" y="57" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${horm.name.split(" (")[0]}</text>
+
+        <line x1="450" y1="128" x2="480" y2="62" stroke="var(--muted-foreground)" stroke-width="1"/>
+        <text x="488" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">pH-Drop Shear Duct</text>
+        <text x="488" y="57" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">pH 7.6 &rarr; 5.7 solidifies fiber</text>
+
+        <text x="370" y="246" text-anchor="middle" font-size="12" font-family="monospace" fill="var(--muted-foreground)">CONCEPTUAL ONLY · Real spiders take hours to eat prey &amp; spin; firing ~${bioState.lenM} m consumes ${proteinG.toFixed(1)} g pure protein</text>
+      `;
+    }
+
+    document.getElementById("bioVector").addEventListener("change", (e) => { bioState.vector = e.target.value; renderBioLab(); });
+    document.getElementById("bioGene").addEventListener("change", (e) => { bioState.gene = e.target.value; renderBioLab(); });
+    document.getElementById("bioHormone").addEventListener("change", (e) => { bioState.hormone = e.target.value; renderBioLab(); });
+    document.getElementById("bioDiam").addEventListener("input", (e) => { bioState.diamMm = parseFloat(e.target.value); renderBioLab(); });
+    document.getElementById("bioLen").addEventListener("input", (e) => { bioState.lenM = parseInt(e.target.value, 10); renderBioLab(); });
+    document.getElementById("bioShots").addEventListener("input", (e) => { bioState.shotsPerDay = parseInt(e.target.value, 10); renderBioLab(); });
+
+    document.getElementById("loadBioToSimBtn").addEventListener("click", () => {
+      state.material = "dragline_silk";
+      state.diameterMm = bioState.diamMm;
+      state.lengthM = bioState.lenM;
+      document.getElementById("slDiameter").value = state.diameterMm;
+      document.getElementById("slLength").value = state.lengthM;
+      state.simMode = "swing";
+      document.querySelectorAll(".sim-mode-btn").forEach(b => {
+        const on = b.getAttribute("data-sim-mode") === "swing";
+        b.className = on
+          ? "sim-mode-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]"
+          : "sim-mode-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium cursor-pointer bg-[var(--content)] text-[var(--foreground)]";
+      });
+      document.getElementById("dropHeightControl").classList.add("hidden");
+      document.getElementById("dropHeightControl").classList.remove("flex");
+      document.getElementById("shotAngleControl").classList.add("hidden");
+      updateAll();
+      switchTab("simulator");
+      setTimeout(fireSim, 90);
+    });
+
+    // Live theme sync + resize handling
+    window.addEventListener("themechange", () => {
+      updateAll();
+      renderBioLab();
+    });
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (btn.getAttribute("data-tab") === "bio") renderBioLab();
+      });
+    });
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => {
+        if (!document.getElementById("tab-simulator").classList.contains("hidden")) {
+          resizeSimCanvas();
+        }
+      }).observe(simCanvas.parentElement);
+    }
+
+    // Boot!
+    updateAll();
+    renderBioLab();
+    switchTab("blueprint");
+  })();
+  </script>
+</body>
+</html>
