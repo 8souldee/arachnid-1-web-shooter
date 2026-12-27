@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARACHNID-1 — Phase 0.5 Dry-Fire Bench</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0d1117; --content: #161b22; --card: #11161d;
+      --border: #2a323e; --foreground: #e6edf3; --muted-foreground: #8b949e;
+      --primary: #3b82f6; --primary-foreground: #ffffff;
+      --secondary: #21262d; --success: #22c55e; --warning: #f59e0b; --error: #ef4444;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f6f8fa; --content: #ffffff; --card: #ffffff;
+        --border: #d0d7de; --foreground: #1f2328; --muted-foreground: #59636e;
+        --primary: #2563eb; --primary-foreground: #ffffff;
+        --secondary: #eaeef2; --success: #16a34a; --warning: #d97706; --error: #dc2626;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; font-size: 14px; }
+    input[type="range"] { accent-color: var(--primary); cursor: pointer; }
+    .tab-btn { position: relative; transition: color 0.15s ease; }
+    .tab-btn[aria-selected="true"]::after {
+      content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px;
+      height: 2px; background: var(--primary); border-radius: 2px;
+    }
+    canvas { display: block; width: 100%; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary); outline-offset: 2px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="space-y-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-semibold tracking-tight">ARACHNID-1 · Phase 0.5</h1>
+          <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] font-medium">Dry-Fire Firmware Bench</span>
+          <span id="fsmBadge" class="text-xs px-2.5 py-0.5 rounded-full font-mono font-semibold border">DISARMED</span>
+        </div>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+          Pre-hardware commissioning for XIAO ESP32-C3 — exact port of verified <code>firmware/trigger_fsm.h</code> (9/9 g++ tests passing).
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button id="audioToggle" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] cursor-pointer font-medium">SFX: On</button>
+        <div class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] font-mono tabular-nums">
+          Shots: <strong id="hdrShots">0</strong>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] font-mono tabular-nums">
+          V<sub>bus</sub>: <strong id="hdrVbus">7.80 V</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto no-scrollbar whitespace-nowrap" role="tablist">
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium cursor-pointer" role="tab" aria-selected="true" data-tab="bench">1. Live Trigger &amp; Scope</button>
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium cursor-pointer" role="tab" aria-selected="false" data-tab="wiring">2. Wiring Schematic</button>
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium cursor-pointer" role="tab" aria-selected="false" data-tab="checklist">3. India BOM &amp; Go/No-Go</button>
+    </nav>
+
+    <!-- TAB 1: LIVE TRIGGER & OSCILLOSCOPE -->
+    <section id="tab-bench" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Left: Oscilloscope & Serial -->
+      <div class="lg:col-span-8 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">3-Channel Logic &amp; Bus Oscilloscope</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">D2 Hall Sensor · D4 MOSFET Gate · V<sub>bat</sub> (shows real solenoid voltage sag)</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs font-mono">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--success);"></span>D2 Hall</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--warning);"></span>D4 Gate</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--primary);"></span>Vbat</span>
+            </div>
+          </div>
+
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg overflow-hidden">
+            <canvas id="scopeCanvas" height="270"></canvas>
+          </div>
+
+          <!-- Status LED Hardware Panel -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2 flex items-center justify-between">
+              <span class="text-[var(--muted-foreground)]">D5 Green</span>
+              <span id="ledGreen" class="w-3.5 h-3.5 rounded-full border border-[var(--border)] transition-all"></span>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2 flex items-center justify-between">
+              <span class="text-[var(--muted-foreground)]">D6 Amber</span>
+              <span id="ledAmber" class="w-3.5 h-3.5 rounded-full border border-[var(--border)] transition-all"></span>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2 flex items-center justify-between">
+              <span class="text-[var(--muted-foreground)]">D7 Red</span>
+              <span id="ledRed" class="w-3.5 h-3.5 rounded-full border border-[var(--border)] transition-all"></span>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2 flex items-center justify-between font-mono">
+              <span class="text-[var(--muted-foreground)]">Coil</span>
+              <strong id="coilTemp">26.0°C</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Serial Console -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Serial Monitor (115200 baud)</h2>
+            <button id="clearLogBtn" type="button" class="text-xs px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] cursor-pointer">Clear</button>
+          </div>
+          <pre id="serialLog" class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-3 text-xs font-mono text-[var(--muted-foreground)] h-40 overflow-y-auto whitespace-pre-wrap leading-relaxed"></pre>
+        </div>
+      </div>
+
+      <!-- Right: Controls -->
+      <div class="lg:col-span-4 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+          <h2 class="text-sm font-semibold">Bench Hardware Controls</h2>
+
+          <!-- Arm Switch -->
+          <div class="flex items-center justify-between p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <div>
+              <div class="font-semibold">D3 Arm Safety Toggle</div>
+              <div class="text-[var(--muted-foreground)]">Must be ARMED to accept double-taps</div>
+            </div>
+            <button id="armToggle" type="button" class="px-3 py-1.5 rounded-lg font-mono font-semibold cursor-pointer border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)]">
+              DISARMED
+            </button>
+          </div>
+
+          <!-- Palm Trigger -->
+          <div class="space-y-2">
+            <button id="hallTapBtn" type="button" class="w-full py-3.5 rounded-xl font-semibold text-sm cursor-pointer select-none bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 active:scale-[0.99] transition">
+              Hold / Tap Palm Hall Switch (Key: T)
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="autoDoubleBtn" type="button" class="py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] cursor-pointer font-medium">
+                Auto Double-Tap
+              </button>
+              <button id="bounceBtn" type="button" class="py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] cursor-pointer font-medium">
+                Inject 20ms Bounce
+              </button>
+            </div>
+            <p class="text-[var(--muted-foreground)] leading-snug">
+              Tap twice within <strong>80–450 ms</strong> (holding each tap ≥40 ms to pass debounce) to fire a gated MOSFET pulse.
+            </p>
+          </div>
+
+          <!-- Sliders -->
+          <div class="space-y-3 pt-2 border-t border-[var(--border)]">
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">2S LiPo Voltage (A0 Divider)</span>
+                <span id="valVbat" class="font-mono font-semibold tabular-nums">7.80 V</span>
+              </div>
+              <input id="slVbat" type="range" min="6.0" max="8.4" step="0.05" value="7.80" class="w-full" />
+              <div class="flex justify-between text-[var(--muted-foreground)] font-mono">
+                <span>Cutoff &lt;6.8V</span><span>Recover ≥7.1V</span>
+              </div>
+            </label>
+
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Target Pulse Width (cap 60 ms)</span>
+                <span id="valPulse" class="font-mono font-semibold tabular-nums">40 ms</span>
+              </div>
+              <input id="slPulse" type="range" min="15" max="60" step="1" value="40" class="w-full" />
+            </label>
+
+            <label class="block space-y-1">
+              <span class="text-[var(--muted-foreground)] font-medium">Connected Dry-Fire Load</span>
+              <select id="loadSelect" class="w-full text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-2 cursor-pointer">
+                <option value="solenoid">12V Micro-Solenoid (0.85 A · 0.42 V sag)</option>
+                <option value="led">Dummy Indicator LED (15 mA · 0.02 V sag)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 text-xs">
+          <h2 class="text-sm font-semibold">Firmware Invariants</h2>
+          <ul class="space-y-1.5 text-[var(--muted-foreground)] font-mono">
+            <li>• DEBOUNCE_MS = 40 ms</li>
+            <li>• DOUBLE_TAP_WIN = 80 – 450 ms</li>
+            <li>• MAX_PULSE_MS = 60 ms (watchdog)</li>
+            <li>• COOLDOWN_MS = 1500 ms</li>
+            <li>• LOW_BATT_FAULT = &lt; 6.80 V (hyst 7.10 V)</li>
+            <li>• VDIV (10k/3.3k) = 8.4 V → 2.08 V ADC</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WIRING SCHEMATIC -->
+    <section id="tab-wiring" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">Seeed XIAO ESP32-C3 Dry-Fire Wiring Diagram</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Matches <code>docs/wiring_schematic.svg</code> and <code>firmware/arachnid_trigger.ino</code> pin assignments exactly</p>
+          </div>
+          <span class="text-xs px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] font-mono text-[var(--muted-foreground)]">3.3 V Logic · 2S LiPo</span>
+        </div>
+
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg overflow-x-auto p-2">
+          <svg viewBox="0 0 920 460" class="w-full min-w-[680px] h-auto block font-mono">
+            <rect x="8" y="8" width="904" height="444" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" rx="8"/>
+            <text x="28" y="38" fill="var(--foreground)" font-size="14" font-weight="700">ARACHNID-1 — PHASE 0.5 DRY-FIRE SCHEMATIC</text>
+            <text x="28" y="56" fill="var(--muted-foreground)" font-size="12">2S LiPo (7.4V nom) · Low-Side N-MOSFET · 1N5819 Flyback · A3144 Hall Trigger</text>
+
+            <!-- Battery -->
+            <rect x="42" y="102" width="144" height="80" rx="6" fill="var(--content)" stroke="var(--warning)" stroke-width="2"/>
+            <text x="114" y="128" text-anchor="middle" fill="var(--warning)" font-size="12" font-weight="700">2S LiPo 350mAh</text>
+            <text x="114" y="148" text-anchor="middle" fill="var(--foreground)" font-size="12">7.4V / 8.4V max</text>
+            <text x="114" y="166" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">2A Inline Fuse</text>
+
+            <!-- Buck -->
+            <rect x="42" y="216" width="144" height="58" rx="6" fill="var(--content)" stroke="var(--primary)" stroke-width="1.6"/>
+            <text x="114" y="241" text-anchor="middle" fill="var(--primary)" font-size="12" font-weight="700">5V Mini Buck</text>
+            <text x="114" y="259" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">MP1584 Module</text>
+
+            <!-- Divider -->
+            <rect x="42" y="310" width="144" height="72" rx="6" fill="var(--content)" stroke="var(--success)" stroke-width="1.6"/>
+            <text x="114" y="334" text-anchor="middle" fill="var(--success)" font-size="12" font-weight="700">Vbat Divider</text>
+            <text x="114" y="352" text-anchor="middle" fill="var(--foreground)" font-size="12">10kΩ / 3.3kΩ</text>
+            <text x="114" y="370" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">8.4V → 2.08V</text>
+
+            <!-- MCU -->
+            <rect x="292" y="102" width="214" height="282" rx="8" fill="var(--content)" stroke="var(--primary)" stroke-width="2.2"/>
+            <text x="399" y="128" text-anchor="middle" fill="var(--primary)" font-size="13" font-weight="700">XIAO ESP32-C3</text>
+            <text x="399" y="146" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">21 × 17.5 mm · 3.3V</text>
+            <line x1="308" y1="160" x2="490" y2="160" stroke="var(--border)"/>
+            <text x="308" y="202" fill="var(--foreground)" font-size="12">5V IN</text>
+            <text x="308" y="250" fill="var(--foreground)" font-size="12">GND</text>
+            <text x="308" y="314" fill="var(--success)" font-size="12">A0 (ADC)</text>
+            <text x="308" y="358" fill="var(--foreground)" font-size="12">D3 (ARM)</text>
+            <text x="490" y="202" text-anchor="end" fill="var(--success)" font-size="12">D2 (HALL)</text>
+            <text x="490" y="256" text-anchor="end" fill="var(--warning)" font-size="12">D4 (GATE)</text>
+            <text x="490" y="308" text-anchor="end" fill="var(--success)" font-size="12">D5 (G)</text>
+            <text x="490" y="336" text-anchor="end" fill="var(--warning)" font-size="12">D6 (A)</text>
+            <text x="490" y="364" text-anchor="end" fill="var(--error)" font-size="12">D7 (R)</text>
+
+            <!-- Hall -->
+            <rect x="614" y="102" width="262" height="72" rx="6" fill="var(--content)" stroke="var(--success)" stroke-width="1.8"/>
+            <text x="745" y="126" text-anchor="middle" fill="var(--success)" font-size="12" font-weight="700">A3144 Hall Trigger (Palm)</text>
+            <text x="745" y="146" text-anchor="middle" fill="var(--foreground)" font-size="12">3×1mm N52 Ring Magnet</text>
+            <text x="745" y="164" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Active LOW · INPUT_PULLUP</text>
+
+            <!-- MOSFET + Load -->
+            <rect x="614" y="198" width="262" height="106" rx="6" fill="var(--content)" stroke="var(--warning)" stroke-width="2"/>
+            <text x="745" y="222" text-anchor="middle" fill="var(--warning)" font-size="12" font-weight="700">MOSFET Driver (Low-Side)</text>
+            <text x="745" y="242" text-anchor="middle" fill="var(--foreground)" font-size="12">IRLZ44N + 220Ω + 10kΩ PD</text>
+            <rect x="632" y="254" width="226" height="38" rx="4" fill="var(--card)" stroke="var(--error)" stroke-dasharray="4 3"/>
+            <text x="745" y="277" text-anchor="middle" fill="var(--foreground)" font-size="12">Solenoid / LED + 1N5819 Flyback</text>
+
+            <!-- LEDs -->
+            <rect x="614" y="326" width="262" height="58" rx="6" fill="var(--content)" stroke="var(--border)" stroke-width="1.6"/>
+            <text x="745" y="346" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="700">Status LEDs (330Ω each)</text>
+            <circle cx="662" cy="366" r="6" fill="var(--success)"/><text x="676" y="370" fill="var(--muted-foreground)" font-size="12">ARM</text>
+            <circle cx="734" cy="366" r="6" fill="var(--warning)"/><text x="748" y="370" fill="var(--muted-foreground)" font-size="12">WAIT</text>
+            <circle cx="806" cy="366" r="6" fill="var(--error)"/><text x="820" y="370" fill="var(--muted-foreground)" font-size="12">ERR</text>
+
+            <!-- Traces -->
+            <path d="M 186 128 H 242 V 242 H 186" fill="none" stroke="var(--warning)" stroke-width="2"/>
+            <path d="M 242 128 V 82 H 745 V 198" fill="none" stroke="var(--warning)" stroke-width="2" stroke-dasharray="6 4"/>
+            <path d="M 242 242 V 336 H 186" fill="none" stroke="var(--warning)" stroke-width="1.6"/>
+            <path d="M 186 244 H 256 V 198 H 292" fill="none" stroke="var(--primary)" stroke-width="2"/>
+            <path d="M 186 352 H 268 V 310 H 292" fill="none" stroke="var(--success)" stroke-width="2"/>
+            <path d="M 186 164 H 224 V 246 H 292" fill="none" stroke="var(--muted-foreground)" stroke-width="2"/>
+            <path d="M 506 198 H 560 V 138 H 614" fill="none" stroke="var(--success)" stroke-width="2"/>
+            <path d="M 506 252 H 614" fill="none" stroke="var(--warning)" stroke-width="2.2"/>
+            <path d="M 506 304 H 558 V 350 H 614" fill="none" stroke="var(--success)" stroke-width="1.5"/>
+            <path d="M 506 332 H 548 V 358 H 614" fill="none" stroke="var(--warning)" stroke-width="1.5"/>
+            <path d="M 506 360 H 614" fill="none" stroke="var(--error)" stroke-width="1.5"/>
+
+            <text x="460" y="424" text-anchor="middle" fill="var(--warning)" font-size="12" font-weight="700">10kΩ gate pulldown prevents boot-up misfires · 1N5819 diode absorbs solenoid inductive kickback</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: INDIA BOM & GO/NO-GO CHECKLIST -->
+    <section id="tab-checklist" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">India Starter Sourcing Checklist (Phase 0.5)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Check parts you already own to compute remaining ₹ INR spend</p>
+          </div>
+          <div class="text-xs font-mono px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            Remaining: <strong id="bomRemCost">—</strong>
+          </div>
+        </div>
+        <div id="indiaBomList" class="divide-y divide-[var(--border)] border border-[var(--border)] rounded-lg overflow-hidden text-xs"></div>
+      </div>
+
+      <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold">10-Point Go/No-Go Dry-Fire Gate</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Must pass 10/10 before Phase 1</p>
+          </div>
+          <span id="gateProgress" class="text-xs font-mono font-semibold text-[var(--primary)]">0/10</span>
+        </div>
+        <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+          <div id="gateBar" class="h-full rounded-full transition-all duration-300" style="width:0%;background:var(--success);"></div>
+        </div>
+        <div id="gateList" class="space-y-1.5 text-xs"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // ==================== EXACT PORT OF firmware/trigger_fsm.h ====================
+    const CFG = {
+      debounceMs: 40,
+      minTapGapMs: 80,
+      maxTapGapMs: 450,
+      pulseMs: 40,
+      maxPulseMs: 60,
+      cooldownMs: 1500,
+      lowBattV: 6.80,
+      recoverBattV: 7.10
+    };
+
+    const fsm = {
+      state: "DISARMED",
+      lastRaw: false,
+      stableActive: false,
+      mosfetOn: false,
+      lastEdgeMs: 0,
+      firstTapMs: 0,
+      pulseStartMs: 0,
+      cooldownStartMs: 0,
+      shotCount: 0,
+
+      step(now, armOn, rawActive, battV) {
+        let justFired = false;
+        if (rawActive !== this.lastRaw) {
+          this.lastRaw = rawActive;
+          this.lastEdgeMs = now;
+        }
+        let debounced = this.stableActive;
+        if ((now - this.lastEdgeMs) >= CFG.debounceMs) debounced = this.lastRaw;
+        const risingEdge = debounced && !this.stableActive;
+        this.stableActive = debounced;
+
+        if (this.state === "FAULT_LOW_BATT") {
+          if (battV >= CFG.recoverBattV) this.state = armOn ? "ARMED_IDLE" : "DISARMED";
+        } else if (battV < CFG.lowBattV && this.state !== "FIRING_PULSE") {
+          this.state = "FAULT_LOW_BATT";
+          this.mosfetOn = false;
+        }
+
+        if (!armOn && this.state !== "FAULT_LOW_BATT" && this.state !== "FIRING_PULSE") {
+          this.state = "DISARMED";
+          this.mosfetOn = false;
+        }
+
+        switch (this.state) {
+          case "DISARMED":
+            this.mosfetOn = false;
+            if (armOn && battV >= CFG.lowBattV) this.state = "ARMED_IDLE";
+            break;
+          case "ARMED_IDLE":
+            this.mosfetOn = false;
+            if (risingEdge) { this.firstTapMs = now; this.state = "WAIT_SECOND_TAP"; }
+            break;
+          case "WAIT_SECOND_TAP":
+            this.mosfetOn = false;
+            if ((now - this.firstTapMs) > CFG.maxTapGapMs) {
+              this.state = "ARMED_IDLE";
+            } else if (risingEdge) {
+              const gap = now - this.firstTapMs;
+              if (gap >= CFG.minTapGapMs && gap <= CFG.maxTapGapMs) {
+                this.state = "FIRING_PULSE";
+                this.pulseStartMs = now;
+                this.mosfetOn = true;
+                justFired = true;
+                this.shotCount++;
+              } else {
+                this.state = "ARMED_IDLE";
+              }
+            }
+            break;
+          case "FIRING_PULSE": {
+            const dur = Math.min(CFG.pulseMs, CFG.maxPulseMs);
+            if ((now - this.pulseStartMs) >= dur) {
+              this.mosfetOn = false;
+              this.cooldownStartMs = now;
+              this.state = battV < CFG.lowBattV ? "FAULT_LOW_BATT" : "COOLDOWN";
+            }
+            break;
+          }
+          case "COOLDOWN":
+            this.mosfetOn = false;
+            if ((now - this.cooldownStartMs) >= CFG.cooldownMs) {
+              this.state = armOn ? "ARMED_IDLE" : "DISARMED";
+            }
+            break;
+          case "FAULT_LOW_BATT":
+            this.mosfetOn = false;
+            break;
+        }
+
+        const blinkFast = (Math.floor(now / 150) % 2) === 0;
+        const blinkSlow = (Math.floor(now / 400) % 2) === 0;
+        return {
+          state: this.state,
+          mosfetOn: this.mosfetOn,
+          ledGreen: this.state === "ARMED_IDLE" || this.state === "FIRING_PULSE",
+          ledAmber: this.state === "WAIT_SECOND_TAP" || (this.state === "COOLDOWN" && blinkSlow),
+          ledRed: this.state === "FAULT_LOW_BATT" && blinkFast,
+          justFired,
+          shotCount: this.shotCount
+        };
+      }
+    };
+
+    // ==================== STATE & AUDIO ====================
+    let armOn = false;
+    let rawHall = false;
+    let battSliderV = 7.80;
+    let loadMode = "solenoid";
+    let coilTempC = 26.0;
+    let audioOn = true;
+    let audioCtx = null;
+    let simMs = 0;
+    let lastTs = performance.now();
+    let prevState = "DISARMED";
+
+    const HIST_LEN = 320;
+    const histHall = new Array(HIST_LEN).fill(0);
+    const histGate = new Array(HIST_LEN).fill(0);
+    const histVbus = new Array(HIST_LEN).fill(7.8);
+
+    function playClick() {
+      if (!audioOn) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = loadMode === "solenoid" ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(loadMode === "solenoid" ? 260 : 880, now);
+      osc.frequency.exponentialRampToValueAtTime(loadMode === "solenoid" ? 70 : 440, now + 0.045);
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.055);
+    }
+
+    const logEl = document.getElementById("serialLog");
+    function appendLog(line) {
+      logEl.textContent += line + "\n";
+      const lines = logEl.textContent.split("\n");
+      if (lines.length > 60) logEl.textContent = lines.slice(-60).join("\n");
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    appendLog("ARACHNID-1 Phase 0.5 Dry-Fire Controller Ready");
+    appendLog("Rule: Toggle D3 ARMED, then double-tap Hall switch (80-450 ms).");
+
+    // ==================== OSCILLOSCOPE ====================
+    const canvas = document.getElementById("scopeCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function cssVar(n, fb) {
+      return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
+    }
+
+    function resizeScope() {
+      const r = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(280, Math.floor(r.width));
+      const h = w < 520 ? 220 : 270;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawScope() {
+      const w = canvas.clientWidth || 600;
+      const h = parseInt(canvas.style.height, 10) || 270;
+      const border = cssVar("--border", "#334155");
+      const muted = cssVar("--muted-foreground", "#94a3b8");
+      const colHall = cssVar("--success", "#22c55e");
+      const colGate = cssVar("--warning", "#f59e0b");
+      const colV = cssVar("--primary", "#3b82f6");
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Grid
+      ctx.strokeStyle = border; ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+      for (let gy = 0; gy < h; gy += Math.round(h / 3)) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+
+      const drawTrace = (arr, yLow, yHigh, color, lw) => {
+        ctx.strokeStyle = color; ctx.lineWidth = lw;
+        ctx.beginPath();
+        for (let i = 0; i < arr.length; i++) {
+          const x = (i / (arr.length - 1)) * w;
+          const y = yLow + (1 - arr[i]) * (yHigh - yLow);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      };
+
+      const band = h / 3;
+      drawTrace(histHall, band * 0.85, band * 0.18, colHall, 2);
+      drawTrace(histGate, band * 1.85, band * 1.18, colGate, 2.2);
+      drawTrace(histVbus.map(v => Math.max(0, Math.min(1, (v - 5.8) / 2.8))), band * 2.86, band * 2.16, colV, 2);
+
+      ctx.fillStyle = muted; ctx.font = "12px monospace";
+      ctx.fillText("D2 HALL (3.3V)", 8, 16);
+      ctx.fillText("D4 GATE (MOSFET)", 8, band + 16);
+      ctx.fillText("VBAT (5.8–8.6V)", 8, band * 2 + 16);
+    }
+
+    // ==================== MAIN TICK LOOP ====================
+    function tick(ts) {
+      const realDt = Math.min(40, ts - lastTs);
+      lastTs = ts;
+      const steps = Math.max(1, Math.round(realDt / 2));
+      let lastOut = null;
+
+      for (let i = 0; i < steps; i++) {
+        simMs += realDt / steps;
+        const sag = (fsm.mosfetOn ? (loadMode === "solenoid" ? 0.42 : 0.02) : 0);
+        const effV = battSliderV - sag;
+        lastOut = fsm.step(simMs, armOn, rawHall, effV);
+        if (lastOut.justFired) {
+          playClick();
+          coilTempC += (loadMode === "solenoid" ? 1.8 : 0.05);
+          appendLog(`[${Math.round(simMs)} ms] THWIP! Shot #${lastOut.shotCount} | pulse=${CFG.pulseMs} ms | vbat=${effV.toFixed(2)} V`);
+        }
+      }
+      coilTempC = Math.max(26.0, coilTempC - realDt * 0.00045);
+
+      const liveV = battSliderV - (lastOut.mosfetOn ? (loadMode === "solenoid" ? 0.42 : 0.02) : 0);
+      histHall.push(rawHall ? 1 : 0); histHall.shift();
+      histGate.push(lastOut.mosfetOn ? 1 : 0); histGate.shift();
+      histVbus.push(liveV); histVbus.shift();
+
+      if (lastOut.state !== prevState) {
+        appendLog(`[${Math.round(simMs)} ms] state=${lastOut.state} | vbat=${liveV.toFixed(2)} V`);
+        prevState = lastOut.state;
+      }
+
+      // Badge & LEDs
+      const badge = document.getElementById("fsmBadge");
+      badge.textContent = lastOut.state;
+      const colMap = {
+        DISARMED: "var(--muted-foreground)", ARMED_IDLE: "var(--success)",
+        WAIT_SECOND_TAP: "var(--warning)", FIRING_PULSE: "var(--primary)",
+        COOLDOWN: "var(--warning)", FAULT_LOW_BATT: "var(--error)"
+      };
+      const c = colMap[lastOut.state] || "var(--foreground)";
+      badge.style.color = c; badge.style.borderColor = c;
+      badge.style.background = `color-mix(in srgb, ${c} 14%, transparent)`;
+
+      const setLed = (id, on, col) => {
+        const el = document.getElementById(id);
+        el.style.background = on ? col : "var(--background)";
+        el.style.boxShadow = on ? `0 0 10px ${col}` : "none";
+      };
+      setLed("ledGreen", lastOut.ledGreen, "var(--success)");
+      setLed("ledAmber", lastOut.ledAmber, "var(--warning)");
+      setLed("ledRed",   lastOut.ledRed,   "var(--error)");
+
+      document.getElementById("hdrShots").textContent = lastOut.shotCount;
+      document.getElementById("hdrVbus").textContent = `${liveV.toFixed(2)} V`;
+      document.getElementById("coilTemp").textContent = `${coilTempC.toFixed(1)}°C`;
+
+      if (!document.getElementById("tab-bench").classList.contains("hidden")) drawScope();
+      requestAnimationFrame(tick);
+    }
+
+    // ==================== CONTROLS ====================
+    const armBtn = document.getElementById("armToggle");
+    armBtn.addEventListener("click", () => {
+      armOn = !armOn;
+      armBtn.textContent = armOn ? "ARMED" : "DISARMED";
+      armBtn.style.background = armOn ? "var(--success)" : "var(--secondary)";
+      armBtn.style.color = armOn ? "#062010" : "var(--foreground)";
+    });
+
+    const tapBtn = document.getElementById("hallTapBtn");
+    const pressDown = () => { rawHall = true; };
+    const pressUp = () => { rawHall = false; };
+    tapBtn.addEventListener("pointerdown", pressDown);
+    window.addEventListener("pointerup", pressUp);
+    tapBtn.addEventListener("pointerleave", pressUp);
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.code === "KeyT" || e.code === "Space") && !e.repeat && !document.getElementById("tab-bench").classList.contains("hidden") && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") {
+        e.preventDefault(); rawHall = true;
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "KeyT" || e.code === "Space") rawHall = false;
+    });
+
+    document.getElementById("autoDoubleBtn").addEventListener("click", () => {
+      rawHall = true;
+      setTimeout(() => { rawHall = false; }, 65);
+      setTimeout(() => { rawHall = true; }, 220);
+      setTimeout(() => { rawHall = false; }, 290);
+    });
+
+    document.getElementById("bounceBtn").addEventListener("click", () => {
+      rawHall = true;
+      setTimeout(() => { rawHall = false; }, 20);
+      appendLog(`[${Math.round(simMs)} ms] (Test) Injected 20 ms magnetic bounce spike`);
+    });
+
+    document.getElementById("slVbat").addEventListener("input", (e) => {
+      battSliderV = parseFloat(e.target.value);
+      document.getElementById("valVbat").textContent = `${battSliderV.toFixed(2)} V`;
+    });
+    document.getElementById("slPulse").addEventListener("input", (e) => {
+      CFG.pulseMs = parseInt(e.target.value, 10);
+      document.getElementById("valPulse").textContent = `${CFG.pulseMs} ms`;
+    });
+    document.getElementById("loadSelect").addEventListener("change", (e) => { loadMode = e.target.value; });
+    document.getElementById("audioToggle").addEventListener("click", (e) => {
+      audioOn = !audioOn; e.target.textContent = `SFX: ${audioOn ? "On" : "Off"}`;
+    });
+    document.getElementById("clearLogBtn").addEventListener("click", () => { logEl.textContent = ""; });
+
+    // ==================== INDIA BOM & GO/NO-GO CHECKLIST ====================
+    const INDIA_BOM = [
+      { name: "Seeed XIAO ESP32-C3 (or Arduino Nano)", vendor: "Robu.in / Evelta", inr: 550 },
+      { name: "A3144 Hall Sensor + 3×1mm N52 Magnet (×2)", vendor: "QuartzComponents", inr: 80 },
+      { name: "IRLZ44N Logic-Level N-MOSFET (×2)", vendor: "Robu.in / Evelta", inr: 70 },
+      { name: "1N5819 Schottky Flyback Diode (×2)", vendor: "Local market", inr: 20 },
+      { name: "2S 350 mAh LiPo + JST-PH + 2A Fuse", vendor: "Robu.in / RC shop", inr: 550 },
+      { name: "MP1584 5V Mini Buck Regulator", vendor: "Robu.in / Amazon.in", inr: 110 },
+      { name: "Resistors (220/330/3.3k/10kΩ) + G/A/R LEDs", vendor: "Local market", inr: 60 },
+      { name: "SPDT Mini Arm Safety Toggle", vendor: "Local market", inr: 35 },
+      { name: "Perfboard + 24 AWG Silicone Wire + Heat-shrink", vendor: "Amazon.in / Robu.in", inr: 160 },
+      { name: "6–12V Mini Push-Pull Solenoid (optional load)", vendor: "Robu.in / Evelta", inr: 350 },
+      { name: "3D Fit-Check Print: arachnid_1_chassis.stl (PETG)", vendor: "Robu 3D / local", inr: 420 },
+      { name: "M3 Stainless Socket Bolts + 25mm Velcro Straps", vendor: "Hardware / Amazon.in", inr: 140 }
+    ];
+    const GATE_ITEMS = [
+      "Boot safety: MOSFET gate stays 0.0 V during power-up/reset",
+      "Disarmed block: 0/20 fires when Arm toggle is OFF",
+      "Single-tap rejection: 100/100 single taps reset safely after 450 ms",
+      "Double-tap reliability: ≥19/20 deliberate double-taps fire",
+      "Debounce check: <40 ms magnetic flutter ignored",
+      "Pulse width cutoff hard-clamped at 40 ms (≤60 ms max)",
+      "Cooldown lockout blocks re-firing inside 1500 ms",
+      "Low-battery cutoff locks at <6.8 V, clears only at ≥7.1 V",
+      "1N5819 flyback diode verified; 0 MCU resets over 50 pulses",
+      "15-min wrist wear comfortable; 0 accidental mug/typing triggers"
+    ];
+
+    function loadSet(key) {
+      try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { return new Set(); }
+    }
+    function saveSet(key, set) {
+      try { localStorage.setItem(key, JSON.stringify([...set])); } catch {}
+    }
+    const savedBom = loadSet("ar05_bom");
+    const savedGate = loadSet("ar05_gate");
+
+    function renderChecklists() {
+      let remInr = 0;
+      document.getElementById("indiaBomList").innerHTML = INDIA_BOM.map((it, idx) => {
+        const checked = savedBom.has(idx);
+        if (!checked) remInr += it.inr;
+        return `
+          <label class="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer hover:bg-[var(--content)] ${checked ? "opacity-55 line-through" : ""}">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" data-bom="${idx}" ${checked ? "checked" : ""} class="accent-[var(--primary)] cursor-pointer shrink-0"/>
+              <span class="min-w-0">
+                <span class="block font-medium text-[var(--foreground)]">${it.name}</span>
+                <span class="block text-[var(--muted-foreground)]">${it.vendor}</span>
+              </span>
+            </span>
+            <span class="font-mono tabular-nums shrink-0 font-semibold">₹${it.inr}</span>
+          </label>
+        `;
+      }).join("");
+      document.getElementById("bomRemCost").textContent = `₹${remInr.toLocaleString("en-IN")} (≈ $${Math.round(remInr / 86)})`;
+
+      document.getElementById("indiaBomList").querySelectorAll("input[data-bom]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const i = parseInt(cb.getAttribute("data-bom"), 10);
+          if (cb.checked) savedBom.add(i); else savedBom.delete(i);
+          saveSet("ar05_bom", savedBom);
+          renderChecklists();
+        });
+      });
+
+      document.getElementById("gateList").innerHTML = GATE_ITEMS.map((txt, idx) => {
+        const ok = savedGate.has(idx);
+        return `
+          <label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--border)] cursor-pointer ${ok ? "opacity-70" : ""}">
+            <input type="checkbox" data-gate="${idx}" ${ok ? "checked" : ""} class="mt-0.5 accent-[var(--success)] cursor-pointer shrink-0"/>
+            <span class="${ok ? "line-through text-[var(--muted-foreground)]" : "text-[var(--foreground)]"}">${idx + 1}. ${txt}</span>
+          </label>
+        `;
+      }).join("");
+
+      const pct = Math.round((savedGate.size / GATE_ITEMS.length) * 100);
+      document.getElementById("gateProgress").textContent = `${savedGate.size}/${GATE_ITEMS.length}`;
+      document.getElementById("gateBar").style.width = `${pct}%`;
+
+      document.getElementById("gateList").querySelectorAll("input[data-gate]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const i = parseInt(cb.getAttribute("data-gate"), 10);
+          if (cb.checked) savedGate.add(i); else savedGate.delete(i);
+          saveSet("ar05_gate", savedGate);
+          renderChecklists();
+        });
+      });
+    }
+
+    // ==================== TABS & RESIZE ====================
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const on = btn.getAttribute("data-tab") === name;
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+        btn.classList.toggle("text-[var(--foreground)]", on);
+        btn.classList.toggle("text-[var(--muted-foreground)]", !on);
+        btn.classList.toggle("font-semibold", on);
+      });
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`tab-${name}`).classList.remove("hidden");
+      if (name === "bench") setTimeout(resizeScope, 10);
+    }
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.getAttribute("data-tab"))));
+
+    window.addEventListener("themechange", drawScope);
+    if (window.ResizeObserver) new ResizeObserver(resizeScope).observe(canvas.parentElement);
+
+    renderChecklists();
+    switchTab("bench");
+    resizeScope();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
