@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARACHNID-1 — Phase 1 Load-Cell &amp; Low-Pressure Rig</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0d1117; --content: #161b22; --card: #11161d;
+      --border: #2a323e; --foreground: #e6edf3; --muted-foreground: #8b949e;
+      --primary: #3b82f6; --primary-foreground: #ffffff;
+      --secondary: #21262d; --success: #22c55e; --warning: #f59e0b; --error: #ef4444;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f6f8fa; --content: #ffffff; --card: #ffffff;
+        --border: #d0d7de; --foreground: #1f2328; --muted-foreground: #59636e;
+        --primary: #2563eb; --primary-foreground: #ffffff;
+        --secondary: #eaeef2; --success: #16a34a; --warning: #d97706; --error: #dc2626;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; font-size: 14px; }
+    input[type="range"] { accent-color: var(--primary); cursor: pointer; }
+    .tab-btn { position: relative; transition: color 0.15s ease; }
+    .tab-btn[aria-selected="true"]::after {
+      content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px;
+      height: 2px; background: var(--primary); border-radius: 2px;
+    }
+    canvas { display: block; width: 100%; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary); outline-offset: 2px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="space-y-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-semibold tracking-tight">ARACHNID-1 · Phase 1</h1>
+          <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] font-medium">≤8 bar Benchtop Load-Cell Rig</span>
+          <span id="verdictBadge" class="text-xs px-2.5 py-0.5 rounded-full font-mono font-semibold border">READY</span>
+        </div>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+          Clamped pull-test &amp; knot-efficiency simulator mirroring <code>firmware/load_cell_analyzer.h</code> (8/8 g++ tests passing).
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <label class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] cursor-pointer font-medium">
+          Import HX711 CSV
+          <input id="csvImport" type="file" accept=".csv,.txt" class="hidden" />
+        </label>
+        <button id="exportCsvBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] cursor-pointer font-medium">
+          Export Pull CSV
+        </button>
+      </div>
+    </header>
+
+    <nav class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto no-scrollbar whitespace-nowrap" role="tablist">
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium cursor-pointer" role="tab" aria-selected="true" data-tab="pull">1. Pull-Test &amp; HX711 Chart</button>
+      <button class="tab-btn px-3.5 py-2.5 text-sm font-medium cursor-pointer" role="tab" aria-selected="false" data-tab="gate">2. India Add-On BOM &amp; Gate</button>
+    </nav>
+
+    <!-- TAB 1: PULL TEST & HX711 CHART -->
+    <section id="tab-pull" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">HX711 Force vs. Time Curve (20 kg Bar Cell)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Raw ADC noise vs. EMA-filtered tension (α = 0.35), peak hold &amp; snap detection</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs font-mono">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--muted-foreground);"></span>Raw</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--primary);"></span>Filtered (N)</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--success);"></span>3× Target</span>
+            </div>
+          </div>
+
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg overflow-hidden">
+            <canvas id="pullCanvas" height="300"></canvas>
+          </div>
+
+          <!-- KPI Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+              <div class="text-[var(--muted-foreground)]">Peak Tension</div>
+              <div id="kpiPeak" class="font-mono font-semibold text-sm tabular-nums mt-0.5">—</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+              <div class="text-[var(--muted-foreground)]">Safety Factor</div>
+              <div id="kpiSF" class="font-mono font-semibold text-sm tabular-nums mt-0.5">—</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+              <div class="text-[var(--muted-foreground)]">Knot Efficiency</div>
+              <div id="kpiEff" class="font-mono font-semibold text-sm tabular-nums mt-0.5">—</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2">
+              <div class="text-[var(--muted-foreground)]">Est. Range @ ΔP</div>
+              <div id="kpiRange" class="font-mono font-semibold text-sm tabular-nums mt-0.5">—</div>
+            </div>
+          </div>
+
+          <div id="rigLog" class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs font-mono text-[var(--muted-foreground)]">
+            Ready. Pick a test line and knot, keep pressure ≤ 8 bar, and click Run Pull Test (or load your real HX711 CSV).
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="lg:col-span-4 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+          <h2 class="text-sm font-semibold">Rig Configuration</h2>
+
+          <label class="block space-y-1">
+            <span class="text-[var(--muted-foreground)] font-medium">Test Line Sample</span>
+            <select id="lineSelect" class="w-full text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-2 cursor-pointer">
+              <option value="dyneema_04">Dyneema SK99 Braid — 0.4 mm (140 N straight)</option>
+              <option value="kevlar_05">Kevlar 49 Cord — 0.5 mm (165 N straight)</option>
+              <option value="nylon_06">Nylon Monofilament — 0.6 mm (42 N straight)</option>
+              <option value="tufts_05">Tufts RSF-DA Silk — 0.5 mm (15 N lab avg)</option>
+              <option value="cotton_ref">Cotton String Ref — 1.0 mm (18 N baseline)</option>
+            </select>
+          </label>
+
+          <label class="block space-y-1">
+            <span class="text-[var(--muted-foreground)] font-medium">Knot / Termination</span>
+            <select id="knotSelect" class="w-full text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-2 cursor-pointer">
+              <option value="splice">Brummel Eye Splice (92% eff.)</option>
+              <option value="fig8" selected>Figure-8 on a Bight (76% eff.)</option>
+              <option value="bowline">Bowline (70% eff.)</option>
+              <option value="overhand">Overhand Knot (52% eff.)</option>
+            </select>
+          </label>
+
+          <label class="block space-y-1">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Regulated Pressure (capped ≤8 bar)</span>
+              <span id="valPress" class="font-mono font-semibold tabular-nums">6.0 bar</span>
+            </div>
+            <input id="slPress" type="range" min="2" max="8" step="0.5" value="6.0" class="w-full" />
+          </label>
+
+          <label class="block space-y-1">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Test Sled Mass (target load)</span>
+              <span id="valMass" class="font-mono font-semibold tabular-nums">0.50 kg</span>
+            </div>
+            <input id="slMass" type="range" min="0.05" max="2.0" step="0.05" value="0.50" class="w-full" />
+          </label>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="runPullBtn" type="button" class="py-2.5 rounded-lg font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+              Run Pull Test
+            </button>
+            <button id="loadSampleBtn" type="button" class="py-2.5 rounded-lg font-medium border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] cursor-pointer">
+              Load Sample CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 text-xs">
+          <h2 class="text-sm font-semibold">Mandatory Bench Safety</h2>
+          <ul class="space-y-1.5 text-[var(--muted-foreground)] leading-snug">
+            <li>• Rated regulator &amp; relief valve capped at <strong>≤ 8 bar (116 psi)</strong>.</li>
+            <li>• <strong>4 mm polycarbonate shield</strong> between operator and shot line.</li>
+            <li>• ANSI safety goggles; zero aiming at people; zero human loads.</li>
+            <li>• Liquid silk / acetone tests only inside a vented fume hood.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INDIA ADD-ON BOM & PROMOTION GATE -->
+    <section id="tab-gate" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">Phase 1 Add-On BOM (India INR)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Assumes Phase 0.5 XIAO ESP32-C3 trigger kit already built</p>
+          </div>
+          <div class="text-xs font-mono px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            Remaining: <strong id="p1RemCost">—</strong>
+          </div>
+        </div>
+        <div id="p1BomList" class="divide-y divide-[var(--border)] border border-[var(--border)] rounded-lg overflow-hidden text-xs"></div>
+      </div>
+
+      <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold">Phase 1 → Phase 2 Promotion Gate</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Clear 5/5 before sandbag anchor testing</p>
+          </div>
+          <span id="p1GateProg" class="text-xs font-mono font-semibold text-[var(--primary)]">0/5</span>
+        </div>
+        <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+          <div id="p1GateBar" class="h-full rounded-full transition-all duration-300" style="width:0%;background:var(--success);"></div>
+        </div>
+        <div id="p1GateList" class="space-y-1.5 text-xs"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const LINES = {
+      dyneema_04: { name: "Dyneema SK99 0.4mm", straightN: 140, dartMassG: 14 },
+      kevlar_05:  { name: "Kevlar 49 0.5mm",    straightN: 165, dartMassG: 14 },
+      nylon_06:   { name: "Nylon Mono 0.6mm",   straightN: 42,  dartMassG: 12 },
+      tufts_05:   { name: "Tufts RSF-DA 0.5mm", straightN: 15,  dartMassG: 6, isFluid: true },
+      cotton_ref: { name: "Cotton Ref 1.0mm",   straightN: 18,  dartMassG: 12 }
+    };
+    const KNOTS = {
+      splice:   { name: "Brummel Splice", eff: 0.92 },
+      fig8:     { name: "Figure-8",       eff: 0.76 },
+      bowline:  { name: "Bowline",        eff: 0.70 },
+      overhand: { name: "Overhand",       eff: 0.52 }
+    };
+
+    const P1_BOM = [
+      { name: "20 kg Straight-Bar Load Cell + HX711 ADC", vendor: "Robu.in / Evelta", inr: 310 },
+      { name: "2020 Aluminum T-Slot Extrusion (600 mm) + Brackets", vendor: "Robu.in / local CNC", inr: 550 },
+      { name: "4 mm Clear Polycarbonate Shield (300×250 mm)", vendor: "Local acrylic shop", inr: 400 },
+      { name: "Regulated Floor Pump / Brass Gauge (0–10 bar)", vendor: "Bike / hardware shop", inr: 680 },
+      { name: "Dyneema / PE Braid Line 0.4 mm (100 m)", vendor: "Tackle / Amazon.in", inr: 390 },
+      { name: "ANSI Goggles + 1 kg Calibration Weight", vendor: "Hardware / lab", inr: 350 }
+    ];
+    const P1_GATES = [
+      "HX711 calibrated within ±2% against verified 1.0 kg mass",
+      "5 consecutive pull tests logged cleanly to CSV (0 dropouts)",
+      "Measured knot efficiency ≥70% of straight-line datasheet",
+      "Sustained SF ≥3.0× held for ≥500 ms on 0.5 kg sled",
+      "Zero frame cracks, clamp slip, or double-tap misfires in 30 shots"
+    ];
+
+    let rows = [];
+    let animId = null;
+
+    function cssVar(n, fb) {
+      return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
+    }
+
+    const canvas = document.getElementById("pullCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      const r = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(280, Math.floor(r.width));
+      const h = w < 520 ? 230 : 300;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawCurve();
+    }
+
+    function computeRangeM(line, pressBar) {
+      if (line.isFluid) return Math.min(2.2, 0.14 * pressBar * 0.9);
+      const pPa = pressBar * 1e5;
+      const pulseJ = 0.35 * pPa * 0.12e-3;
+      const v0 = Math.min(60, Math.sqrt((2 * pulseJ) / (line.dartMassG / 1000)) * 0.72);
+      // 25 deg shot height 1.0 m ballpark range with light line drag
+      return (v0 * v0 * Math.sin((50 * Math.PI) / 180)) / 9.81 * 0.55;
+    }
+
+    function updateStaticReadouts() {
+      const press = parseFloat(document.getElementById("slPress").value);
+      const mass = parseFloat(document.getElementById("slMass").value);
+      const line = LINES[document.getElementById("lineSelect").value];
+      document.getElementById("valPress").textContent = `${press.toFixed(1)} bar`;
+      document.getElementById("valMass").textContent = `${mass.toFixed(2)} kg`;
+      document.getElementById("kpiRange").textContent = `${computeRangeM(line, press).toFixed(1)} m`;
+    }
+
+    function drawCurve(visibleCount = rows.length) {
+      const w = canvas.clientWidth || 600;
+      const h = parseInt(canvas.style.height, 10) || 300;
+      const ml = 50, mr = 18, mt = 18, mb = 32;
+      const pw = w - ml - mr, ph = h - mt - mb;
+
+      const border = cssVar("--border", "#334155");
+      const muted = cssVar("--muted-foreground", "#94a3b8");
+      const fg = cssVar("--foreground", "#e6edf3");
+      const primary = cssVar("--primary", "#3b82f6");
+      const success = cssVar("--success", "#22c55e");
+      const error = cssVar("--error", "#ef4444");
+
+      ctx.clearRect(0, 0, w, h);
+
+      const massKg = parseFloat(document.getElementById("slMass").value);
+      const passLineN = massKg * 9.80665 * 3.0;
+      const sub = rows.slice(0, visibleCount);
+      const maxT = Math.max(3000, rows.length ? rows[rows.length - 1].t_ms : 3500);
+      const maxF = Math.max(passLineN * 1.4, rows.length ? Math.max(...rows.map(r => Math.max(r.raw_n, r.filt_n))) * 1.18 : 30);
+
+      const x = t => ml + (t / maxT) * pw;
+      const y = f => mt + ph - (Math.min(maxF, f) / maxF) * ph;
+
+      // Grid
+      ctx.strokeStyle = border; ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const fy = mt + (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(ml, fy); ctx.lineTo(w - mr, fy); ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = "12px monospace"; ctx.textAlign = "right";
+        ctx.fillText(`${(((4 - i) / 4) * maxF).toFixed(0)}`, ml - 6, fy + 4);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = muted; ctx.textAlign = "center";
+      ctx.fillText(`Time (0 – ${(maxT / 1000).toFixed(1)} s)`, ml + pw / 2, h - 8);
+
+      // 3x target safety line
+      ctx.setLineDash([6, 4]); ctx.strokeStyle = success; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(ml, y(passLineN)); ctx.lineTo(w - mr, y(passLineN)); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = success; ctx.textAlign = "right";
+      ctx.fillText(`3× Target (${passLineN.toFixed(1)} N)`, w - mr - 4, Math.max(mt + 12, y(passLineN) - 6));
+
+      if (sub.length > 1) {
+        // Raw noisy trace
+        ctx.strokeStyle = muted; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        sub.forEach((r, i) => { if (i === 0) ctx.moveTo(x(r.t_ms), y(r.raw_n)); else ctx.lineTo(x(r.t_ms), y(r.raw_n)); });
+        ctx.stroke(); ctx.globalAlpha = 1;
+
+        // Filtered EMA trace
+        ctx.strokeStyle = primary; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        sub.forEach((r, i) => { if (i === 0) ctx.moveTo(x(r.t_ms), y(r.filt_n)); else ctx.lineTo(x(r.t_ms), y(r.filt_n)); });
+        ctx.stroke();
+
+        // Peak marker
+        const pk = sub.reduce((a, b) => (b.filt_n > a.filt_n ? b : a), sub[0]);
+        ctx.fillStyle = sub.some(r => r.status === "SNAPPED") ? error : success;
+        ctx.beginPath(); ctx.arc(x(pk.t_ms), y(pk.filt_n), 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = fg; ctx.textAlign = "left";
+        ctx.fillText(`Peak ${pk.filt_n.toFixed(1)} N`, Math.min(w - 110, x(pk.t_ms) + 8), Math.max(mt + 14, y(pk.filt_n) - 6));
+      } else {
+        ctx.fillStyle = muted; ctx.textAlign = "center";
+        ctx.fillText("Click 'Run Pull Test' or import an HX711 CSV log", ml + pw / 2, mt + ph / 2);
+      }
+
+      // Axes
+      ctx.strokeStyle = fg; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ml, mt); ctx.lineTo(ml, mt + ph); ctx.lineTo(w - mr, mt + ph); ctx.stroke();
+    }
+
+    function applyMetricsFromRows(datasheetN) {
+      if (!rows.length) return;
+      const massKg = parseFloat(document.getElementById("slMass").value);
+      const targetN = massKg * 9.80665;
+      const peakN = Math.max(...rows.map(r => r.filt_n));
+      const sf = peakN / Math.max(0.05, targetN);
+      const snapped = rows.some(r => r.status === "SNAPPED");
+      const eff = datasheetN ? (peakN / datasheetN) * 100 : null;
+
+      document.getElementById("kpiPeak").textContent = `${peakN.toFixed(1)} N (${(peakN / 9.80665).toFixed(2)} kgf)`;
+      const sfEl = document.getElementById("kpiSF");
+      sfEl.textContent = `${sf.toFixed(2)}×`;
+      sfEl.style.color = sf >= 3 ? "var(--success)" : sf >= 1.5 ? "var(--warning)" : "var(--error)";
+      document.getElementById("kpiEff").textContent = eff ? `${eff.toFixed(1)}%` : "— (CSV)";
+
+      const pass = sf >= 3.0;
+      const badge = document.getElementById("verdictBadge");
+      badge.textContent = pass ? "PASS (≥3× MARGIN)" : "FAIL (<3× MARGIN)";
+      const col = pass ? "var(--success)" : "var(--error)";
+      badge.style.color = col; badge.style.borderColor = col;
+      badge.style.background = `color-mix(in srgb, ${col} 14%, transparent)`;
+
+      document.getElementById("rigLog").textContent =
+        `${rows.length} samples · Peak ${peakN.toFixed(2)} N @ ${targetN.toFixed(2)} N target (SF ${sf.toFixed(2)}×) · Snap event: ${snapped ? "YES" : "NO"} · Verdict: ${pass ? "PASS" : "UPGRADE LINE / KNOT"}.`;
+    }
+
+    function runVirtualPull() {
+      if (animId) cancelAnimationFrame(animId);
+      const line = LINES[document.getElementById("lineSelect").value];
+      const knot = KNOTS[document.getElementById("knotSelect").value];
+      const massKg = parseFloat(document.getElementById("slMass").value);
+      const targetN = massKg * 9.80665;
+      const breakN = line.straightN * knot.eff * (0.94 + Math.random() * 0.11);
+
+      rows = [];
+      let filt = 0, peak = 0, snapped = false;
+      const totalMs = 3600, dt = 60;
+      for (let t = 0; t <= totalMs; t += dt) {
+        let raw = 0;
+        if (!snapped) {
+          const ramp = Math.max(0, (t - 150) / 3150);
+          raw = breakN * Math.min(1.02, ramp * 1.04) + (Math.random() - 0.5) * (breakN * 0.035);
+          if (raw < 0) raw = 0;
+          if (t >= 3240 || raw >= breakN) { snapped = true; raw = breakN * 0.12; }
+        } else {
+          raw = 0.25 + Math.random() * 0.35;
+        }
+        filt = t === 0 ? raw : 0.35 * raw + 0.65 * filt;
+        if (filt > peak) peak = filt;
+        let status = "IDLE";
+        if (snapped && filt <= peak * 0.55) status = "SNAPPED";
+        else if (filt >= targetN * 3.0) status = "PASS_HOLD";
+        else if (filt >= 0.3) status = "LOADING";
+        rows.push({ t_ms: t, raw_n: +raw.toFixed(3), filt_n: +filt.toFixed(3), peak_n: +peak.toFixed(3), sf: +(peak / targetN).toFixed(2), status });
+      }
+
+      let idx = 2;
+      function step() {
+        drawCurve(idx);
+        if (idx < rows.length) {
+          idx += 2;
+          animId = requestAnimationFrame(step);
+        } else {
+          drawCurve(rows.length);
+          applyMetricsFromRows(line.straightN);
+          animId = null;
+        }
+      }
+      animId = requestAnimationFrame(step);
+    }
+
+    function parseCsvText(txt, label) {
+      const lines = txt.split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("#"));
+      if (lines.length < 3) return;
+      const hdr = lines[0].split(",").map(s => s.trim());
+      const iT = hdr.indexOf("t_ms"), iR = hdr.indexOf("raw_n"), iF = hdr.indexOf("filt_n"), iS = hdr.indexOf("status");
+      if (iT < 0 || iR < 0) {
+        document.getElementById("rigLog").textContent = "Invalid CSV header — expected t_ms,raw_n[,filt_n,status].";
+        return;
+      }
+      let prev = 0;
+      rows = lines.slice(1).map((ln, idx) => {
+        const c = ln.split(",");
+        const raw = parseFloat(c[iR]) || 0;
+        const filt = iF >= 0 ? (parseFloat(c[iF]) || 0) : (idx === 0 ? raw : 0.35 * raw + 0.65 * prev);
+        prev = filt;
+        return { t_ms: parseFloat(c[iT]) || 0, raw_n: raw, filt_n: filt, peak_n: filt, sf: 0, status: iS >= 0 ? (c[iS] || "LOADING").trim() : "LOADING" };
+      });
+      drawCurve(rows.length);
+      applyMetricsFromRows(label === "sample" ? 140 : null);
+    }
+
+    // Checklists
+    function loadSet(k) { try { return new Set(JSON.parse(localStorage.getItem(k) || "[]")); } catch { return new Set(); } }
+    function saveSet(k, s) { try { localStorage.setItem(k, JSON.stringify([...s])); } catch {} }
+    const sBom = loadSet("ar1_bom"), sGate = loadSet("ar1_gate");
+
+    function renderChecklists() {
+      let rem = 0;
+      document.getElementById("p1BomList").innerHTML = P1_BOM.map((it, i) => {
+        const ck = sBom.has(i); if (!ck) rem += it.inr;
+        return `<label class="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer hover:bg-[var(--content)] ${ck ? "opacity-55 line-through" : ""}">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <input type="checkbox" data-b="${i}" ${ck ? "checked" : ""} class="accent-[var(--primary)] cursor-pointer shrink-0"/>
+            <span><span class="block font-medium text-[var(--foreground)]">${it.name}</span><span class="block text-[var(--muted-foreground)]">${it.vendor}</span></span>
+          </span>
+          <span class="font-mono tabular-nums font-semibold shrink-0">₹${it.inr}</span>
+        </label>`;
+      }).join("");
+      document.getElementById("p1RemCost").textContent = `₹${rem.toLocaleString("en-IN")} (≈ $${Math.round(rem / 86)})`;
+      document.getElementById("p1BomList").querySelectorAll("input[data-b]").forEach(cb => cb.addEventListener("change", () => {
+        const i = +cb.getAttribute("data-b"); if (cb.checked) sBom.add(i); else sBom.delete(i); saveSet("ar1_bom", sBom); renderChecklists();
+      }));
+
+      document.getElementById("p1GateList").innerHTML = P1_GATES.map((txt, i) => {
+        const ck = sGate.has(i);
+        return `<label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--border)] cursor-pointer ${ck ? "opacity-70" : ""}">
+          <input type="checkbox" data-g="${i}" ${ck ? "checked" : ""} class="mt-0.5 accent-[var(--success)] cursor-pointer shrink-0"/>
+          <span class="${ck ? "line-through text-[var(--muted-foreground)]" : "text-[var(--foreground)]"}">${i + 1}. ${txt}</span>
+        </label>`;
+      }).join("");
+      document.getElementById("p1GateProg").textContent = `${sGate.size}/${P1_GATES.length}`;
+      document.getElementById("p1GateBar").style.width = `${Math.round((sGate.size / P1_GATES.length) * 100)}%`;
+      document.getElementById("p1GateList").querySelectorAll("input[data-g]").forEach(cb => cb.addEventListener("change", () => {
+        const i = +cb.getAttribute("data-g"); if (cb.checked) sGate.add(i); else sGate.delete(i); saveSet("ar1_gate", sGate); renderChecklists();
+      }));
+    }
+
+    // Events
+    document.getElementById("runPullBtn").addEventListener("click", runVirtualPull);
+    document.getElementById("loadSampleBtn").addEventListener("click", () => {
+      const sample = [
+        "t_ms,raw_n,filt_n,status",
+        "0,0.08,0.08,IDLE","200,1.45,0.57,LOADING","500,11.30,5.29,LOADING",
+        "950,34.20,22.22,LOADING","1400,56.10,43.04,PASS_HOLD","1850,73.10,62.28,PASS_HOLD",
+        "2300,86.90,77.74,PASS_HOLD","2750,101.20,92.19,PASS_HOLD","3200,108.90,103.36,PASS_HOLD",
+        "3350,109.10,105.37,PASS_HOLD","3480,1.10,48.13,SNAPPED","3600,0.22,20.51,SNAPPED"
+      ].join("\n");
+      document.getElementById("lineSelect").value = "dyneema_04";
+      document.getElementById("knotSelect").value = "fig8";
+      document.getElementById("slMass").value = "0.50";
+      updateStaticReadouts();
+      parseCsvText(sample, "sample");
+    });
+
+    document.getElementById("csvImport").addEventListener("change", (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => parseCsvText(String(r.result), "file");
+      r.readAsText(f);
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      if (!rows.length) return;
+      const out = ["t_ms,raw_n,filt_n,peak_n,sf,status", ...rows.map(r => `${r.t_ms},${r.raw_n},${r.filt_n},${r.peak_n},${r.sf},${r.status}`)].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([out], { type: "text/csv" }));
+      a.download = "arachnid-phase1-pull.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    ["lineSelect", "knotSelect", "slPress", "slMass"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => { updateStaticReadouts(); drawCurve(); });
+    });
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        const on = b.getAttribute("data-tab") === name;
+        b.setAttribute("aria-selected", on ? "true" : "false");
+        b.classList.toggle("text-[var(--foreground)]", on);
+        b.classList.toggle("text-[var(--muted-foreground)]", !on);
+        b.classList.toggle("font-semibold", on);
+      });
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`tab-${name}`).classList.remove("hidden");
+      if (name === "pull") setTimeout(resizeCanvas, 10);
+    }
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.getAttribute("data-tab"))));
+
+    window.addEventListener("themechange", () => drawCurve());
+    if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+
+    updateStaticReadouts();
+    renderChecklists();
+    switchTab("pull");
+    resizeCanvas();
+  })();
+  </script>
+</body>
+</html>

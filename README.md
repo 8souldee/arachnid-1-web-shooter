@@ -62,6 +62,19 @@ Test the electronics, trigger firmware, and ergonomic 3D fit-check shell **befor
 
 ![ARACHNID-1 Phase 0.5 Wiring Schematic](docs/wiring_schematic.svg)
 
+## Phase 1 — Benchtop Low-Pressure Rig (`≤8 bar`) & Load-Cell Proof
+
+Clamped, shielded **non-human-load** test bench measuring real knot efficiency, shot range, and HX711 peak tension:
+
+- **`phase1.html`** — Interactive pull-test & knot-efficiency simulator with live HX711 EMA filtering, CSV import/export, and India add-on BOM / Phase 1→2 promotion gate.
+- **`firmware/load_cell_analyzer.h`** & **`firmware/hx711_rig_logger.ino`** — 20 kg bar cell + HX711 CSV logger (`t_ms,raw_n,filt_n,peak_n,sf,status`) with snap & overload latches.
+- **`firmware/test_load_cell_analyzer.cpp`** — Host C++11 unit tests (**8/8 passing** under `-Wall -Wextra -Werror`).
+- **`tools/analyze_phase1_csv.py`** + **`data/sample_phase1_pull.csv`** — Zero-dependency pull-log analyzer (reports peak N/kgf, knot efficiency, impulse, snap event & PASS/FAIL).
+- **`3d/build_phase1_rig.py`** + **`3d/phase1_test_jig.stl`** — Parametric Blender 4.0 2020-extrusion test rig & printable clamping saddle.
+- **`docs/phase_1_bench_test_plan.md`** — `≤8 bar` safety envelope, India add-on BOM (~₹2,180–₹3,260), knot efficiency table, and promotion criteria.
+
+![ARACHNID-1 Phase 1 Benchtop Load-Cell Rig](renders/render_phase1_rig.png)
+
 ## Safety Note
 
 This project is a **virtual engineering and educational simulation**. Pressurized CO₂ (~57 bar / 830 psi) and HPA (207 bar) systems can rupture dangerously if housed in thin plastics, organic solvents/adhesives require fume extraction and PPE, and no wrist-mounted prototype should ever be used for unsecured suspension or swinging from heights.
